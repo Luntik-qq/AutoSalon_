@@ -838,7 +838,7 @@ namespace AutoSalon
 
             for (int i = 0; i < rows; i++)
             {
-                double rowTotal = 0;                          // підсумок рядка — ВСЕРЕДИНІ зовнішнього циклу
+                double rowTotal = 0;                          // підсумок рядка — ВСЕРЕДИНІ зовнішнього циклуу
                 Console.Write($"{modelNames[i],-12}");
                 for (int j = 0; j < cols; j++)
                 {
