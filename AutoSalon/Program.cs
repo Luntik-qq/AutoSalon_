@@ -27,7 +27,34 @@ namespace AutoSalon
         static bool[] modelActive = new bool[ModelCapacity];   // чи активна (вимкнену не пропонуємо)
         static int modelCount = 0;                             // скільки позицій у довіднику
         static int nextModelId = 1;                            // код для наступної позиції
+                                                               // Назви стовпців зведеної таблиці — групи років випуску
+        static string[] yearGroups = { "до 2016", "2017-18", "2019-20", "2021-22", "2023+" };
 
+        // Номер стовпця (0..4) для року випуску
+        static int YearGroupIndex(int year)
+        {
+            if (year <= 2016) return 0;
+            if (year <= 2018) return 1;
+            if (year <= 2020) return 2;
+            if (year <= 2022) return 3;
+            return 4;
+        }
+        // Будує сітку «модель × група років»: у комірці кількість авто
+        static double[,] BuildGrid()
+        {
+            double[,] grid = new double[modelCount, yearGroups.Length];   // новий масив уже заповнений нулями
+
+            for (int k = 0; k < count; k++)                   // один прохід по всіх авто
+            {
+                int row = ModelIndex(modelCodes[k]);          // рядок — позиція моделі в довіднику
+                int col = YearGroupIndex(years[k]);           // стовпець — група року
+                if (row >= 0)                                 // захист від коду неіснуючої моделі
+                {
+                    grid[row, col] += 1;
+                }
+            }
+            return grid;
+        }
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -48,7 +75,7 @@ namespace AutoSalon
                     case "3": SearchCars(); Pause(); break;
                     case "4": EditCar(); Pause(); break;
                     case "5": DeleteCar(); Pause(); break;
-                    case "6":
+                    case "6": ShowGrid(); Pause(); break;
                     case "7":
                     case "8":
                     case "9": Console.WriteLine("Цей пункт з'явиться в наступних роботах."); Pause(); break;
@@ -781,6 +808,32 @@ namespace AutoSalon
             }
             
             return modelIds[i];
+        }
+        // Пункт 6: виводить зведену таблицю
+        static void ShowGrid()
+        {
+            if (modelCount == 0) { Console.WriteLine("Довідник моделей порожній."); return; }
+            if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
+
+            double[,] grid = BuildGrid();
+            int rows = grid.GetLength(0);                     // кількість рядків (не grid.Length!)
+            int cols = grid.GetLength(1);                     // кількість стовпців
+
+            Console.WriteLine("Кількість авто: модель × рік випуску");
+            Console.Write($"{"Модель",-12}");
+            for (int j = 0; j < cols; j++) Console.Write($"{yearGroups[j],10}");
+            Console.WriteLine();
+            Console.WriteLine(new string('-', 12 + 10 * cols));
+
+            for (int i = 0; i < rows; i++)                    // зовнішній цикл — рядки
+            {
+                Console.Write($"{modelNames[i],-12}");
+                for (int j = 0; j < cols; j++)                // внутрішній — стовпці
+                {
+                    Console.Write($"{grid[i, j],10:F0}");
+                }
+                Console.WriteLine();                          // після внутрішнього циклу, не всередині
+            }
         }
     }
 }
