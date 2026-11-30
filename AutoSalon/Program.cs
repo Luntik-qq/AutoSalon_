@@ -240,8 +240,14 @@ namespace AutoSalon
         static void AddCar()
         {
             if (count == Capacity)                         // перевірка ДО запису
+
             {
                 Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
+                return;
+            }
+            if (ActiveModelCount() == 0)
+            {
+                Console.WriteLine("У довіднику немає активних моделей. Спочатку додайте модель (пункт 15).");
                 return;
             }
             // 1) збираємо всі поля в локальні змінні
@@ -252,7 +258,7 @@ namespace AutoSalon
                 vin = ReadText("VIN (17 символів): ");
             }
             string brand = ReadText("Марка: ");
-            int modelCode = ReadInt("Код моделі (1–99): ", 1, 99);
+            int modelCode = PickModel();
             int year = ReadInt("Рік випуску (1950–2026): ", 1950, 2026);
             int mileage = ReadInt("Пробіг, км (0–1000000): ", 0, 1000000);
             string color = ReadText("Колір: ");
@@ -292,7 +298,7 @@ namespace AutoSalon
             {
                 PrintCarRow(i);
             }
-            Console.WriteLine(new string('-', 92));
+            Console.WriteLine(new string('-', 95));
             Console.WriteLine($"Записів: {count}.");
             ShowSummary();
         }
@@ -304,12 +310,12 @@ namespace AutoSalon
                 Console.WriteLine("Недостатньо місця для тестових записів.");
                 return;
             }
-            StoreCar("WBA3A5C51CF256985", "BMW", 3, 2019, 85000, "чорний", 950000, true);
-            StoreCar("WAUZZZ4G7EN123456", "Audi", 6, 2017, 120000, "сірий", 780000, false);
-            StoreCar("JTDBR32E720045678", "Toyota", 12, 2021, 40000, "білий", 1150000, false);
-            StoreCar("TMBJJ7NE8L0123456", "Skoda", 21, 2020, 65000, "синій", 690000, true);
-            StoreCar("VF1RFB00X67123456", "Renault", 33, 2016, 150000, "червоний", 420000, false);
-            StoreCar("WBAJA7C50KB654321", "BMW", 5, 2022, 25000, "білий", 1650000, true);
+            StoreCar("WBA3A5C51CF256985", "BMW", SeedModelId("X5"), 2019, 85000, "чорний", 950000, true);
+            StoreCar("WAUZZZ4G7EN123456", "Audi", SeedModelId("A6"), 2017, 120000, "сірий", 780000, false);
+            StoreCar("JTDBR32E720045678", "Toyota", SeedModelId("Camry"), 2021, 40000, "білий", 1150000, false);
+            StoreCar("TMBJJ7NE8L0123456", "Skoda", SeedModelId("Octavia"), 2020, 65000, "синій", 690000, true);
+            StoreCar("VF1RFB00X67123456", "Renault", SeedModelId("Megane"), 2016, 150000, "червоний", 420000, false);
+            StoreCar("WBAJA7C50KB654321", "BMW", SeedModelId("M5"), 2022, 25000, "білий", 1650000, true);
 
             Console.WriteLine($"Додано 6 тестових записів. Усього записів: {count}.");
         }
@@ -380,15 +386,15 @@ namespace AutoSalon
         // Шапка таблиці авто
         static void PrintCarHeader()
         {
-            Console.WriteLine($"{"№",4} {"VIN",-18}{"Марка",-12}{"Модель",7}{"Рік",6}{"Пробіг",9}  {"Колір",-10}{"Ціна, грн",13}{"Продано",9}");
-            Console.WriteLine(new string('-', 92));
+            Console.WriteLine($"{"№",4} {"VIN",-18}{"Марка",-12}{"Модель",-10}{"Рік",6}{"Пробіг",9}  {"Колір",-10}{"Ціна, грн",13}{"Продано",9}");
+            Console.WriteLine(new string('-', 95));
         }
 
         // Один рядок таблиці — авто з індексом i
         static void PrintCarRow(int i)
         {
             string mark = sold[i] ? "так" : "ні";
-            Console.WriteLine($"{ids[i],4} {vins[i],-18}{brands[i],-12}{modelCodes[i],7}{years[i],6}{mileages[i],9}  {colors[i],-10}{prices[i],13:F2}{mark,9}");
+            Console.WriteLine($"{ids[i],4} {vins[i],-18}{brands[i],-12}{ModelName(modelCodes[i]),-10}{years[i],6}{mileages[i],9}  {colors[i],-10}{prices[i],13:F2}{mark,9}");
         }
         // Пошук за частиною марки: виводить усі збіги таблицею й кількість знайденого
         static void SearchByBrand()
@@ -532,8 +538,8 @@ namespace AutoSalon
             }
             vins[index] = vin.ToUpper();
             brands[index] = EditText("Марка", brands[index]);
-            modelCodes[index] = EditInt("Код моделі", modelCodes[index], 1, 99);
-            years[index] = EditInt("Рік випуску", years[index], 1950, 2026);
+            Console.Write($"Змінити модель [{ModelName(modelCodes[index])}]? (так/ні): ");
+            if (ReadYesNo("")) modelCodes[index] = PickModel(); years[index] = EditInt("Рік випуску", years[index], 1950, 2026);
             mileages[index] = EditInt("Пробіг, км", mileages[index], 0, 1000000);
             colors[index] = EditText("Колір", colors[index]);
             prices[index] = EditDouble("Ціна, грн", prices[index], 1, 100000000);
@@ -734,6 +740,47 @@ namespace AutoSalon
             if (action == 1) ShowModels();
             else if (action == 2) AddModel();
             else ToggleModel();
+        }
+        // Скільки активних моделей у довіднику
+        static int ActiveModelCount()
+        {
+            int n = 0;
+            for (int i = 0; i < modelCount; i++)
+            {
+                if (modelActive[i]) n++;
+            }
+            return n;
+        }
+
+        // Показує активні моделі й повертає код обраної. Вимкнені не пропонуються
+        static int PickModel()
+        {
+            Console.WriteLine("Доступні моделі:");
+            for (int i = 0; i < modelCount; i++)
+            {
+                if (modelActive[i]) Console.WriteLine($"  {modelIds[i],3} — {modelNames[i]}");
+            }
+            while (true)
+            {
+                int id = ReadInt("Код моделі зі списку: ", 1, int.MaxValue);
+                int i = ModelIndex(id);
+                if (i == -1) Console.WriteLine("Помилка: такої моделі немає в довіднику.");
+                else if (!modelActive[i]) Console.WriteLine($"Помилка: модель «{modelNames[i]}» вимкнена.");
+                else return id;
+            }
+        }
+
+        // Код моделі за назвою; якщо такої немає — додає в довідник (для тестових записів)
+        static int SeedModelId(string name)
+        {
+            int i = FindModelByName(name);
+            if (i == -1)
+            {
+                StoreModel(name);
+                i = modelCount - 1;
+            }
+            
+            return modelIds[i];
         }
     }
 }
