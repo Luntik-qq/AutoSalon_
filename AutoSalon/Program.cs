@@ -20,6 +20,14 @@ namespace AutoSalon
         static int count = 0;                              // скільки записів зайнято
         static int nextId = 1;                             // номер для наступного запису
 
+        // ===== Довідник моделей: друга сутність, теж паралельні масиви =====
+        const int ModelCapacity = 20;                          // місткість довідника
+        static int[] modelIds = new int[ModelCapacity];        // код моделі
+        static string[] modelNames = new string[ModelCapacity];// назва моделі (унікальна)
+        static bool[] modelActive = new bool[ModelCapacity];   // чи активна (вимкнену не пропонуємо)
+        static int modelCount = 0;                             // скільки позицій у довіднику
+        static int nextModelId = 1;                            // код для наступної позиції
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -49,6 +57,7 @@ namespace AutoSalon
                     case "12": RunValueTable(); Pause(); break;
                     case "13": ShowSalesTable(); Pause(); break;
                     case "14": ShowTotals(); Pause(); break;
+                    case "15": ManageModels(); Pause(); break;
                     case "0": Console.WriteLine("До побачення."); running = false; break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -79,6 +88,7 @@ namespace AutoSalon
             Console.WriteLine("12 — таблиця залишкової вартості авто");
             Console.WriteLine("13 — таблиця продажів за марками");
             Console.WriteLine("14 — підсумки");
+            Console.WriteLine("15 — довідник моделей");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         
@@ -620,6 +630,110 @@ namespace AutoSalon
             Console.WriteLine($"Найдорожче авто:    №{maxId}, {maxPrice:F2} грн");
             Console.WriteLine($"Найдешевше авто:    №{minId}, {minPrice:F2} грн");
             Console.WriteLine($"Середня ціна:       {avgPrice:F2} грн");
+        }
+        // Індекс моделі з кодом id у довіднику або -1
+        static int ModelIndex(int id)
+        {
+            for (int i = 0; i < modelCount; i++)
+            {
+                if (modelIds[i] == id) return i;
+            }
+            return -1;
+        }
+
+        // Назва моделі за кодом; якщо коду немає — «(невідома)», а не падіння
+        static string ModelName(int id)
+        {
+            int i = ModelIndex(id);
+            return i >= 0 ? modelNames[i] : "(невідома)";
+        }
+
+        // Індекс моделі за назвою без урахування регістру або -1
+        static int FindModelByName(string name)
+        {
+            for (int i = 0; i < modelCount; i++)
+            {
+                if (modelNames[i].ToLower() == name.ToLower()) return i;
+            }
+            return -1;
+        }
+
+        // Записує нову модель у довідник. Єдине місце, де заповнюються масиви довідника
+        static void StoreModel(string name)
+        {
+            modelIds[modelCount] = nextModelId;
+            modelNames[modelCount] = name;
+            modelActive[modelCount] = true;
+            modelCount++;
+            nextModelId++;
+        }
+
+        // Додавання моделі з перевіркою на унікальність назви
+        static void AddModel()
+        {
+            if (modelCount == ModelCapacity)
+            {
+                Console.WriteLine("Довідник заповнений.");
+                return;
+            }
+            string name = ReadText("Назва моделі: ");
+            if (FindModelByName(name) != -1)
+            {
+                Console.WriteLine($"Модель «{name}» вже є в довіднику.");
+                return;
+            }
+            StoreModel(name);
+            Console.WriteLine($"Додано модель №{modelIds[modelCount - 1]} «{name}».");
+        }
+
+        // Перегляд усіх позицій довідника з позначкою активності
+        static void ShowModels()
+        {
+            if (modelCount == 0)
+            {
+                Console.WriteLine("Довідник моделей порожній.");
+                return;
+            }
+            Console.WriteLine($"{"Код",4}  {"Модель",-15}{"Стан",-10}");
+            Console.WriteLine(new string('-', 31));
+            for (int i = 0; i < modelCount; i++)
+            {
+                string state = modelActive[i] ? "активна" : "вимкнена";
+                Console.WriteLine($"{modelIds[i],4}  {modelNames[i],-15}{state,-10}");
+            }
+        }
+
+        // Вимкнення/увімкнення моделі. Позицію НЕ видаляємо, щоб старі авто не втратили назву
+        static void ToggleModel()
+        {
+            if (modelCount == 0)
+            {
+                Console.WriteLine("Довідник моделей порожній.");
+                return;
+            }
+            ShowModels();
+            int id = ReadInt("Код моделі: ", 1, int.MaxValue);
+            int i = ModelIndex(id);
+            if (i == -1)
+            {
+                Console.WriteLine($"Моделі з кодом {id} немає.");
+                return;
+            }
+            modelActive[i] = !modelActive[i];           // ! — перемикає true ↔ false
+            Console.WriteLine($"Модель «{modelNames[i]}» тепер {(modelActive[i] ? "активна" : "вимкнена")}.");
+        }
+
+        // Пункт 15: підменю довідника
+        static void ManageModels()
+        {
+            Console.WriteLine("1 — показати довідник");
+            Console.WriteLine("2 — додати модель");
+            Console.WriteLine("3 — вимкнути / увімкнути модель");
+            int action = ReadInt("Дія: ", 1, 3);
+            Console.WriteLine();
+            if (action == 1) ShowModels();
+            else if (action == 2) AddModel();
+            else ToggleModel();
         }
     }
 }
