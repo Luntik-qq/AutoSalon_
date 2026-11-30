@@ -40,19 +40,19 @@ namespace AutoSalon
             return 4;
         }
         // Будує сітку «модель × група років»: у комірці кількість авто
-        static double[,] BuildGrid()
+        static double[,] BuildGrid(bool sumPrices)
         {
             double[,] grid = new double[modelCount, yearGroups.Length];   // новий масив уже заповнений нулями
 
-            for (int k = 0; k < count; k++)                   // один прохід по всіх авто
+            for (int k = 0; k < count; k++)
             {
-                int row = ModelIndex(modelCodes[k]);          // рядок — позиція моделі в довіднику
-                int col = YearGroupIndex(years[k]);           // стовпець — група року
-                if (row >= 0)                                 // захист від коду неіснуючої моделі
+                int row = ModelIndex(modelCodes[k]);
+                int col = YearGroupIndex(years[k]);
+                if (row >= 0)
                 {
-                    grid[row, col] += 1;
+                    grid[row, col] += sumPrices ? prices[k] : 1;   // один метод, два режими
                 }
-            }
+            }                                                      // ← кінець for
             return grid;
         }
         static void Main(string[] args)
@@ -810,30 +810,61 @@ namespace AutoSalon
             return modelIds[i];
         }
         // Пункт 6: виводить зведену таблицю
+        // Пункт 6: зведена таблиця з підсумками по краях і вибором режиму
         static void ShowGrid()
         {
             if (modelCount == 0) { Console.WriteLine("Довідник моделей порожній."); return; }
             if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
 
-            double[,] grid = BuildGrid();
-            int rows = grid.GetLength(0);                     // кількість рядків (не grid.Length!)
-            int cols = grid.GetLength(1);                     // кількість стовпців
-
-            Console.WriteLine("Кількість авто: модель × рік випуску");
-            Console.Write($"{"Модель",-12}");
-            for (int j = 0; j < cols; j++) Console.Write($"{yearGroups[j],10}");
+            Console.WriteLine("1 — кількість авто");
+            Console.WriteLine("2 — сума цін, грн");
+            bool sumPrices = ReadInt("Режим таблиці: ", 1, 2) == 2;
             Console.WriteLine();
-            Console.WriteLine(new string('-', 12 + 10 * cols));
 
-            for (int i = 0; i < rows; i++)                    // зовнішній цикл — рядки
+            double[,] grid = BuildGrid(sumPrices);
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+            int w = sumPrices ? 13 : 9;                       // ширина стовпця: для сум потрібно більше
+            string fmt = sumPrices ? "F2" : "F0";             // для кількості — без копійок
+
+            Console.WriteLine(sumPrices ? "Сума цін, грн: модель × рік випуску" : "Кількість авто: модель × рік випуску");
+            Console.Write($"{"Модель",-12}");
+            for (int j = 0; j < cols; j++) Console.Write(yearGroups[j].PadLeft(w));
+            Console.WriteLine("Разом".PadLeft(w + 2));
+            Console.WriteLine(new string('-', 12 + w * cols + w + 2));
+
+            double[] colTotals = new double[cols];            // підсумки стовпців — зовні, накопичуються через усю таблицю
+            double sumOfRowTotals = 0;                        // сума підсумків рядків — для перевірки
+
+            for (int i = 0; i < rows; i++)
             {
+                double rowTotal = 0;                          // підсумок рядка — ВСЕРЕДИНІ зовнішнього циклу
                 Console.Write($"{modelNames[i],-12}");
-                for (int j = 0; j < cols; j++)                // внутрішній — стовпці
+                for (int j = 0; j < cols; j++)
                 {
-                    Console.Write($"{grid[i, j],10:F0}");
+                    Console.Write(grid[i, j].ToString(fmt).PadLeft(w));
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
                 }
-                Console.WriteLine();                          // після внутрішнього циклу, не всередині
+                Console.WriteLine(rowTotal.ToString(fmt).PadLeft(w + 2));
+                sumOfRowTotals += rowTotal;
             }
+
+            Console.WriteLine(new string('-', 12 + w * cols + w + 2));
+            Console.Write($"{"Разом",-12}");
+            double sumOfColTotals = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write(colTotals[j].ToString(fmt).PadLeft(w));
+                sumOfColTotals += colTotals[j];
+            }
+            Console.WriteLine(sumOfColTotals.ToString(fmt).PadLeft(w + 2));   // загальний підсумок у куті
+
+            // перевірка правильності обходу
+            Console.WriteLine();
+            Console.WriteLine($"Сума підсумків рядків:   {sumOfRowTotals.ToString(fmt)}");
+            Console.WriteLine($"Сума підсумків стовпців: {sumOfColTotals.ToString(fmt)}");
+            Console.WriteLine(Math.Abs(sumOfRowTotals - sumOfColTotals) < 1e-6 ? "Перевірка: суми збіглися ✓" : "Перевірка: суми НЕ збіглися — помилка в обході!");
         }
     }
 }
