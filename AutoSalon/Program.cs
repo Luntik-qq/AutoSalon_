@@ -46,7 +46,7 @@ namespace AutoSalon
 
             for (int k = 0; k < count; k++)
             {
-                int row = ModelIndex(modelCodes[k]);
+                int row = FindModelByCode(modelCodes[k]);
                 int col = YearGroupIndex(years[k]);
                 if (row >= 0)
                 {
@@ -75,14 +75,14 @@ namespace AutoSalon
                     case "3": SearchCars(); Pause(); break;
                     case "4": EditCar(); Pause(); break;
                     case "5": DeleteCar(); Pause(); break;
-                    case "6": ShowGrid(); Pause(); break;
+                    case "6": ShowTableModel(); Pause(); break;
                     case "7":
                     case "8":
                     case "9": Console.WriteLine("Цей пункт з'явиться в наступних роботах."); Pause(); break;
-                    case "10": SeedCars(); Pause(); break;
+                    case "10": AddTestCars(); Pause(); break;
                     case "11": ShowAbout(); Pause(); break;
-                    case "12": RunValueTable(); Pause(); break;
-                    case "13": ShowSalesTable(); Pause(); break;
+                    case "12": RunTableValue(); Pause(); break;
+                    case "13": ShowTableSales(); Pause(); break;
                     case "14": ShowTotals(); Pause(); break;
                     case "15": ManageModels(); Pause(); break;
                     case "0": Console.WriteLine("До побачення."); running = false; break;
@@ -150,12 +150,12 @@ namespace AutoSalon
             }
         }
         // Обчислює залишкову вартість авто: щороку −12 % від ціни
-        static double CalculateValue(double price, double age)
+        static double CalculateValue(double price, double age) // калькулятор вартості
         {
             return price * Math.Pow(0.88, age);
         }
         // Таблиця з двома входами: продажі авто за марками та місяцями
-        static void ShowSalesTable()
+        static void ShowTableSales() // показати таблицю продажів
         {
             string[] brands = { "BMW", "Audi", "Toyota", "Skoda", "Renault" };
             string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер" };
@@ -255,7 +255,7 @@ namespace AutoSalon
             }
         }
                // Питає межі та крок і будує таблицю залишкової вартості
-        static void RunValueTable()
+        static void RunTableValue() //запускає таблицю вартості 
         {
             double from = ReadDouble("Вік від (років): ", 0, 30);
             double to = ReadDouble("Вік до (років): ", from, 30);      // кінець не менший за початок
@@ -292,12 +292,12 @@ namespace AutoSalon
             double price = ReadDouble("Ціна, грн: ", 1, 100000000);
             bool isSold = ReadYesNo("Чи проданий (так/ні): ");
             // 2) записуємо в масиви
-            StoreCar(vin, brand, modelCode, year, mileage, color, price, isSold);
+            SaveCar(vin, brand, modelCode, year, mileage, color, price, isSold);
 
             Console.WriteLine($"Додано авто №{ids[count - 1]}.");   // count уже збільшили, тому -1
         }
         // Записує одне авто в усі масиви під індексом count. Єдине місце, де заповнюються масиви
-        static void StoreCar(string vin, string brand, int modelCode, int year, int mileage, string color, double price, bool isSold)
+        static void SaveCar(string vin, string brand, int modelCode, int year, int mileage, string color, double price, bool isSold)
         {
             ids[count] = nextId;
             vins[count] = vin.ToUpper();
@@ -320,34 +320,34 @@ namespace AutoSalon
                 Console.WriteLine("Записів поки немає.");
                 return;
             }
-            PrintCarHeader();
+            ShowTableTop();
             for (int i = 0; i < count; i++)                 // до count, а не до Capacity
             {
                 PrintCarRow(i);
             }
             Console.WriteLine(new string('-', 95));
             Console.WriteLine($"Записів: {count}.");
-            ShowSummary();
+            ShowResultByBrand();
         }
         // Заповнює сховище 6 готовими записами без запитань
-        static void SeedCars()
+        static void AddTestCars()
         {
             if (count + 6 > Capacity)
             {
                 Console.WriteLine("Недостатньо місця для тестових записів.");
                 return;
             }
-            StoreCar("WBA3A5C51CF256985", "BMW", SeedModelId("X5"), 2019, 85000, "чорний", 950000, true);
-            StoreCar("WAUZZZ4G7EN123456", "Audi", SeedModelId("A6"), 2017, 120000, "сірий", 780000, false);
-            StoreCar("JTDBR32E720045678", "Toyota", SeedModelId("Camry"), 2021, 40000, "білий", 1150000, false);
-            StoreCar("TMBJJ7NE8L0123456", "Skoda", SeedModelId("Octavia"), 2020, 65000, "синій", 690000, true);
-            StoreCar("VF1RFB00X67123456", "Renault", SeedModelId("Megane"), 2016, 150000, "червоний", 420000, false);
-            StoreCar("WBAJA7C50KB654321", "BMW", SeedModelId("M5"), 2022, 25000, "білий", 1650000, true);
+            SaveCar("WBA3A5C51CF256985", "BMW", GetModelCode("X5"), 2019, 85000, "чорний", 950000, true);
+            SaveCar("WAUZZZ4G7EN123456", "Audi", GetModelCode("A6"), 2017, 120000, "сірий", 780000, false);
+            SaveCar("JTDBR32E720045678", "Toyota", GetModelCode("Camry"), 2021, 40000, "білий", 1150000, false);
+            SaveCar("TMBJJ7NE8L0123456", "Skoda", GetModelCode("Octavia"), 2020, 65000, "синій", 690000, true);
+            SaveCar("VF1RFB00X67123456", "Renault", GetModelCode("Megane"), 2016, 150000, "червоний", 420000, false);
+            SaveCar("WBAJA7C50KB654321", "BMW", GetModelCode("M5"), 2022, 25000, "білий", 1650000, true);
 
             Console.WriteLine($"Додано 6 тестових записів. Усього записів: {count}.");
         }
         // Середня ціна авто заданої марки. Якщо таких авто немає — 0 (без ділення на нуль)
-        static double AveragePriceByBrand(string[] brands, double[] prices, int count, string brand)
+        static double AveragePriceByBrand(string[] brands, double[] prices, int count, string brand)//середня ціна авто за марки
         {
             double sum = 0;
             int n = 0;
@@ -362,7 +362,7 @@ namespace AutoSalon
             return n > 0 ? sum / n : 0;
         }
         // Кількість проданих авто
-        static int CountSold(bool[] sold, int count)
+        static int CountSellCars(bool[] sold, int count)//пораховує кількість проданих авто
         {
             int n = 0;
             for (int i = 0; i < count; i++)
@@ -372,7 +372,7 @@ namespace AutoSalon
             return n;
         }
         // Виводить підсумки під таблицею: середня ціна за марками та кількість проданих
-        static void ShowSummary()
+        static void ShowResultByBrand()
         {
             Console.WriteLine("Середня ціна за марками:");
             for (int i = 0; i < count; i++)
@@ -392,7 +392,7 @@ namespace AutoSalon
                     Console.WriteLine($"  {brands[i],-12}{avg,15:F2} грн");
                 }
             }
-            Console.WriteLine($"Продано авто: {CountSold(sold, count)} з {count}.");
+            Console.WriteLine($"Продано авто: {CountSellCars(sold, count)} з {count}.");
         }
         // Читає відповідь «так/ні», повертає true або false
         static bool ReadYesNo(string prompt)
@@ -411,7 +411,7 @@ namespace AutoSalon
             }
         }
         // Шапка таблиці авто
-        static void PrintCarHeader()
+        static void ShowTableTop()//шапка таблиці авто
         {
             Console.WriteLine($"{"№",4} {"VIN",-18}{"Марка",-12}{"Модель",-10}{"Рік",6}{"Пробіг",9}  {"Колір",-10}{"Ціна, грн",13}{"Продано",9}");
             Console.WriteLine(new string('-', 95));
@@ -424,7 +424,7 @@ namespace AutoSalon
             Console.WriteLine($"{ids[i],4} {vins[i],-18}{brands[i],-12}{ModelName(modelCodes[i]),-10}{years[i],6}{mileages[i],9}  {colors[i],-10}{prices[i],13:F2}{mark,9}");
         }
         // Пошук за частиною марки: виводить усі збіги таблицею й кількість знайденого
-        static void SearchByBrand()
+        static void SearchByBrand()//шукати авто за маркою
         {
             string query = ReadText("Частина назви марки: ");
             int found = 0;                                  // лічильник збігів — до циклу
@@ -433,7 +433,7 @@ namespace AutoSalon
             {
                 if (brands[i].Contains(query))
                 {
-                    if (found == 0) PrintCarHeader();       // шапку друкуємо тільки при першому збігу
+                    if (found == 0) ShowTableTop();       // шапку друкуємо тільки при першому збігу
                     PrintCarRow(i);
                     found++;
                 }
@@ -445,7 +445,7 @@ namespace AutoSalon
                 Console.WriteLine($"Знайдено: {found}.");
         }
         // Пошук за діапазоном ціни; верхня межа не може бути меншою за нижню
-        static void SearchByPrice()
+        static void SearchByPrice()//шукати авто за ціною
         {
             double from = ReadDouble("Ціна від, грн: ", 0, 100000000);
             double to = ReadDouble("Ціна до, грн: ", 0, 100000000);
@@ -460,7 +460,7 @@ namespace AutoSalon
             {
                 if (prices[i] >= from && prices[i] <= to)
                 {
-                    if (found == 0) PrintCarHeader();
+                    if (found == 0) ShowTableTop();
                     PrintCarRow(i);
                     found++;
                 }
@@ -472,7 +472,7 @@ namespace AutoSalon
                 Console.WriteLine($"Знайдено: {found}.");
         }
         // Пункт 3: вибір виду пошуку
-        static void SearchCars()
+        static void SearchCars()//шукати авто
         {
             if (count == 0)
             {
@@ -487,7 +487,7 @@ namespace AutoSalon
             else SearchByPrice();
         }
         // Повертає індекс запису з заданим номером або -1, якщо такого немає
-        static int FindIndexById(int id)
+        static int FindCarByNumber(int id)//знаходить авто за номером
         {
             for (int i = 0; i < count; i++)
             {
@@ -496,7 +496,7 @@ namespace AutoSalon
             return -1;                          // дійшли до кінця — немає
         }
         // Зміна текстового поля: порожній Enter лишає поточне значення
-        static string EditText(string prompt, string current)
+        static string EditText(string prompt, string current)//зміна текстового поля
         {
             Console.Write($"{prompt} [{current}]: ");
             string input = Console.ReadLine();
@@ -516,7 +516,7 @@ namespace AutoSalon
         }
 
         // Зміна дробового поля
-        static double EditDouble(string prompt, double current, double min, double max)
+        static double EditDouble(string prompt, double current, double min, double max)//зміна дробового поля
         {
             Console.Write($"{prompt} [{current}]: ");
             string input = Console.ReadLine();
@@ -527,7 +527,7 @@ namespace AutoSalon
         }
 
         // Зміна поля так/ні
-        static bool EditYesNo(string prompt, bool current)
+        static bool EditYesNo(string prompt, bool current)//зміна поля так/ні
         {
             Console.Write($"{prompt} [{(current ? "так" : "ні")}]: ");
             string input = Console.ReadLine();
@@ -539,7 +539,7 @@ namespace AutoSalon
             return current;
         }
         // Пункт 4: зміна запису за номером. Номер не редагується
-        static void EditCar()
+        static void EditCar()//зміна авто
         {
             if (count == 0)
             {
@@ -548,7 +548,7 @@ namespace AutoSalon
             }
 
             int id = ReadInt("Номер авто: ", 1, int.MaxValue);
-            int index = FindIndexById(id);
+            int index = FindCarByNumber(id);
             if (index == -1)                                   // обов'язкова перевірка перед використанням
             {
                 Console.WriteLine($"Авто №{id} немає.");
@@ -584,7 +584,7 @@ namespace AutoSalon
             }
 
             int id = ReadInt("Номер авто для видалення: ", 1, int.MaxValue);
-            int index = FindIndexById(id);
+            int index = FindCarByNumber(id);
             if (index == -1)                                   // перевірка 2: немає такого номера
             {
                 Console.WriteLine($"Авто №{id} немає.");
@@ -615,10 +615,7 @@ namespace AutoSalon
             Console.WriteLine($"Авто №{id} видалено. Лишилося записів: {count}.");
         }
         // Рахує всі підсумки за ОДИН прохід масиву. Нічого не виводить — результати через out
-        static void CalcTotals(out int total, out int soldCount,
-                               out double maxPrice, out int maxId,
-                               out double minPrice, out int minId,
-                               out double avgPrice)
+        static void CalculateTotals(out int total, out int soldCount, out double maxPrice, out int maxId,out double minPrice, out int minId,  out double avgPrice)
         {
             total = count;
             soldCount = 0;
@@ -645,7 +642,7 @@ namespace AutoSalon
             avgPrice = sum / count;                 // count тут точно > 0
         }
         // Пункт 14: виводить підсумки, отримані з CalcTotals
-        static void ShowTotals()
+        static void ShowTotals()//показує підсумки
         {
             if (count == 0)
             {
@@ -653,7 +650,7 @@ namespace AutoSalon
                 return;
             }
 
-            CalcTotals(out int total, out int soldCount,
+            CalculateTotals(out int total, out int soldCount,
                        out double maxPrice, out int maxId,
                        out double minPrice, out int minId,
                        out double avgPrice);
@@ -665,7 +662,7 @@ namespace AutoSalon
             Console.WriteLine($"Середня ціна:       {avgPrice:F2} грн");
         }
         // Індекс моделі з кодом id у довіднику або -1
-        static int ModelIndex(int id)
+        static int FindModelByCode(int id)
         {
             for (int i = 0; i < modelCount; i++)
             {
@@ -675,14 +672,14 @@ namespace AutoSalon
         }
 
         // Назва моделі за кодом; якщо коду немає — «(невідома)», а не падіння
-        static string ModelName(int id)
+        static string ModelName(int id)//назва моделі
         {
-            int i = ModelIndex(id);
+            int i = FindModelByCode(id);
             return i >= 0 ? modelNames[i] : "(невідома)";
         }
 
         // Індекс моделі за назвою без урахування регістру або -1
-        static int FindModelByName(string name)
+        static int FindModelByName(string name)// знайти модель за назвою
         {
             for (int i = 0; i < modelCount; i++)
             {
@@ -692,7 +689,7 @@ namespace AutoSalon
         }
 
         // Записує нову модель у довідник. Єдине місце, де заповнюються масиви довідника
-        static void StoreModel(string name)
+        static void SaveModel(string name)//зберігає модель
         {
             modelIds[modelCount] = nextModelId;
             modelNames[modelCount] = name;
@@ -715,7 +712,7 @@ namespace AutoSalon
                 Console.WriteLine($"Модель «{name}» вже є в довіднику.");
                 return;
             }
-            StoreModel(name);
+            SaveModel(name);
             Console.WriteLine($"Додано модель №{modelIds[modelCount - 1]} «{name}».");
         }
 
@@ -737,7 +734,7 @@ namespace AutoSalon
         }
 
         // Вимкнення/увімкнення моделі. Позицію НЕ видаляємо, щоб старі авто не втратили назву
-        static void ToggleModel()
+        static void TurnOnOrOffModel()//вимкнути/увімкнути модель
         {
             if (modelCount == 0)
             {
@@ -746,7 +743,7 @@ namespace AutoSalon
             }
             ShowModels();
             int id = ReadInt("Код моделі: ", 1, int.MaxValue);
-            int i = ModelIndex(id);
+            int i = FindModelByCode(id);
             if (i == -1)
             {
                 Console.WriteLine($"Моделі з кодом {id} немає.");
@@ -757,7 +754,7 @@ namespace AutoSalon
         }
 
         // Пункт 15: підменю довідника
-        static void ManageModels()
+        static void ManageModels()// керування моделей
         {
             Console.WriteLine("1 — показати довідник");
             Console.WriteLine("2 — додати модель");
@@ -766,7 +763,7 @@ namespace AutoSalon
             Console.WriteLine();
             if (action == 1) ShowModels();
             else if (action == 2) AddModel();
-            else ToggleModel();
+            else TurnOnOrOffModel();
         }
         // Скільки активних моделей у довіднику
         static int ActiveModelCount()
@@ -780,7 +777,7 @@ namespace AutoSalon
         }
 
         // Показує активні моделі й повертає код обраної. Вимкнені не пропонуються
-        static int PickModel()
+        static int PickModel()// вибрати модель
         {
             Console.WriteLine("Доступні моделі:");
             for (int i = 0; i < modelCount; i++)
@@ -790,7 +787,7 @@ namespace AutoSalon
             while (true)
             {
                 int id = ReadInt("Код моделі зі списку: ", 1, int.MaxValue);
-                int i = ModelIndex(id);
+                int i = FindModelByCode(id);
                 if (i == -1) Console.WriteLine("Помилка: такої моделі немає в довіднику.");
                 else if (!modelActive[i]) Console.WriteLine($"Помилка: модель «{modelNames[i]}» вимкнена.");
                 else return id;
@@ -798,12 +795,12 @@ namespace AutoSalon
         }
 
         // Код моделі за назвою; якщо такої немає — додає в довідник (для тестових записів)
-        static int SeedModelId(string name)
+        static int GetModelCode(string name)// отримати код моделей
         {
             int i = FindModelByName(name);
             if (i == -1)
             {
-                StoreModel(name);
+                SaveModel(name);
                 i = modelCount - 1;
             }
             
@@ -811,7 +808,7 @@ namespace AutoSalon
         }
         // Пункт 6: виводить зведену таблицю
         // Пункт 6: зведена таблиця з підсумками по краях і вибором режиму
-        static void ShowGrid()
+        static void ShowTableModel()// показує таблицю моделей
         {
             if (modelCount == 0) { Console.WriteLine("Довідник моделей порожній."); return; }
             if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
