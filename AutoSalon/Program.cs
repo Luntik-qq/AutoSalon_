@@ -494,23 +494,32 @@ namespace AutoSalon
             Console.WriteLine($"{ids[i],4} {FitText(vins[i], 17)} {FitText(brands[i], 11)} {FitText(ModelName(modelCodes[i]), 9)} {years[i],6}{mileages[i],9}  {FitText(colors[i], 9)} {prices[i],13:F2}{mark,9}");
         }
         // Пошук за частиною марки: виводить усі збіги таблицею й кількість знайденого
+        // Пошук за частиною марки: без урахування регістру й зайвих пробілів
         static void SearchByBrand()//шукати авто за маркою
         {
-            string query = ReadText("Частина назви марки: ");
-            int found = 0;                                  // лічильник збігів — до циклу
+            Console.Write("Частина назви марки: ");
+            string query = Normalize(Console.ReadLine());   // запит нормалізуємо ТАК САМО, як збережені значення
 
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Нічого шукати.");
+                return;
+            }
+
+            int found = 0;                                  // лічильник збігів — до циклу
             for (int i = 0; i < count; i++)
             {
-                if (brands[i].Contains(query))
+                // IndexOf повертає позицію знайденого тексту або -1; OrdinalIgnoreCase — не зважати на великі/малі літери
+                if (brands[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    if (found == 0) ShowTableTop();       // шапку друкуємо тільки при першому збігу
+                    if (found == 0) ShowTableTop();         // шапку друкуємо тільки при першому збігу
                     PrintCar(i);
                     found++;
                 }
             }
 
             if (found == 0)
-                Console.WriteLine($"Авто з маркою, що містить «{query}», не знайдено.");
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
             else
                 Console.WriteLine($"Знайдено: {found}.");
         }
