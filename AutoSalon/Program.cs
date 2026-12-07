@@ -241,20 +241,32 @@ namespace AutoSalon
             }
         }
         // Читає непорожній текст, перепитує при порожньому введенні
+        // Читає непорожній текст, одразу нормалізує його
         static string ReadText(string prompt)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
-                if (!string.IsNullOrWhiteSpace(input))
+                string input = Normalize(Console.ReadLine());
+                if (input.Length > 0)
                 {
-                    return input.Trim();          // Trim прибирає пробіли по краях
+                    return input;
                 }
                 Console.WriteLine("Помилка: значення не може бути порожнім.");
             }
         }
-               // Питає межі та крок і будує таблицю залишкової вартості
+        // Приводить текст до ладу: прибирає пробіли по краях і стискає подвійні пробіли всередині
+        static string Normalize(string input)//нормалізує текст
+        {
+            if (input == null) return "";              // ReadLine може повернути null
+            string result = input.Trim();               // результат ОБОВ'ЯЗКОВО присвоюємо — рядок не змінюється сам
+            while (result.Contains("  "))               // поки є два пробіли підряд
+            {
+                result = result.Replace("  ", " ");     // замінюємо два пробіли на один
+            }
+            return result;
+        }
+        // Питає межі та крок і будує таблицю залишкової вартості
         static void RunTableValue() //запускає таблицю вартості 
         {
             double from = ReadDouble("Вік від (років): ", 0, 30);
@@ -296,6 +308,7 @@ namespace AutoSalon
 
             Console.WriteLine($"Додано авто №{ids[count - 1]}.");   // count уже збільшили, тому -1
         }
+
         // Записує одне авто в усі масиви під індексом count. Єдине місце, де заповнюються масиви
         static void SaveCar(string vin, string brand, int modelCode, int year, int mileage, string color, double price, bool isSold)
         {
@@ -496,12 +509,13 @@ namespace AutoSalon
             return -1;                          // дійшли до кінця — немає
         }
         // Зміна текстового поля: порожній Enter лишає поточне значення
+        // Зміна текстового поля: порожній Enter лишає поточне значення
         static string EditText(string prompt, string current)//зміна текстового поля
         {
             Console.Write($"{prompt} [{current}]: ");
-            string input = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(input)) return current;
-            return input.Trim();
+            string input = Normalize(Console.ReadLine());
+            if (input.Length == 0) return current;
+            return input;
         }
 
         // Зміна цілого поля: порожній Enter або помилка лишають поточне значення
