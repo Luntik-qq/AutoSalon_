@@ -266,6 +266,12 @@ namespace AutoSalon
             }
             return result;
         }
+        // Підганяє текст під ширину стовпця: довгий обрізає з «…», короткий доповнює пробілами
+        static string FitText(string value, int width)//«підігнати, влізти». Метод підганяє текст рівно під ширину стовпця.
+        {
+            if (value.Length <= width) return value.PadRight(width);   // короткий — доповнюємо пробілами справа
+            return value.Substring(0, width - 1) + "…";                // довгий — беремо width-1 символів і ставимо «…»
+        }
         // Питає межі та крок і будує таблицю залишкової вартості
         static void RunTableValue() //запускає таблицю вартості 
         {
@@ -336,7 +342,7 @@ namespace AutoSalon
             ShowTableTop();
             for (int i = 0; i < count; i++)                 // до count, а не до Capacity
             {
-                PrintCarRow(i);
+                PrintCar(i);
             }
             Console.WriteLine(new string('-', 95));
             Console.WriteLine($"Записів: {count}.");
@@ -402,7 +408,7 @@ namespace AutoSalon
                 if (!seenBefore)
                 {
                     double avg = AveragePriceByBrand(brands, prices, count, brands[i]);
-                    Console.WriteLine($"  {brands[i],-12}{avg,15:F2} грн");
+                    Console.WriteLine($"  {FitText(brands[i], 11)} {avg,15:F2} грн");
                 }
             }
             Console.WriteLine($"Продано авто: {CountSellCars(sold, count)} з {count}.");
@@ -431,10 +437,10 @@ namespace AutoSalon
         }
 
         // Один рядок таблиці — авто з індексом i
-        static void PrintCarRow(int i)
+        static void PrintCar(int i)
         {
             string mark = sold[i] ? "так" : "ні";
-            Console.WriteLine($"{ids[i],4} {vins[i],-18}{brands[i],-12}{ModelName(modelCodes[i]),-10}{years[i],6}{mileages[i],9}  {colors[i],-10}{prices[i],13:F2}{mark,9}");
+            Console.WriteLine($"{ids[i],4} {FitText(vins[i], 17)} {FitText(brands[i], 11)} {FitText(ModelName(modelCodes[i]), 9)} {years[i],6}{mileages[i],9}  {FitText(colors[i], 9)} {prices[i],13:F2}{mark,9}");
         }
         // Пошук за частиною марки: виводить усі збіги таблицею й кількість знайденого
         static void SearchByBrand()//шукати авто за маркою
@@ -447,7 +453,7 @@ namespace AutoSalon
                 if (brands[i].Contains(query))
                 {
                     if (found == 0) ShowTableTop();       // шапку друкуємо тільки при першому збігу
-                    PrintCarRow(i);
+                    PrintCar(i);
                     found++;
                 }
             }
@@ -474,7 +480,7 @@ namespace AutoSalon
                 if (prices[i] >= from && prices[i] <= to)
                 {
                     if (found == 0) ShowTableTop();
-                    PrintCarRow(i);
+                    PrintCar(i);
                     found++;
                 }
             }
