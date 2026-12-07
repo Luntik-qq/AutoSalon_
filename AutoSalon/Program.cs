@@ -523,6 +523,52 @@ namespace AutoSalon
             else
                 Console.WriteLine($"Знайдено: {found}.");
         }
+        // Чи підходить значення під запит: будь-де (IndexOf) або тільки з початку (StartsWith)
+        static bool HasText(string value, string query, bool fromStart)//перевіряє чи підходить значення під запит
+        {
+            if (fromStart) return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+            return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // Пошук одразу по всіх текстових полях; показує, в якому полі знайшлося
+        static void SearchAllFields()// шукати по всіх полях
+        {
+            Console.Write("Що шукати (VIN, марка, модель, колір): ");
+            string query = Normalize(Console.ReadLine());
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Нічого шукати.");
+                return;
+            }
+
+            Console.WriteLine("1 — будь-де в значенні");
+            Console.WriteLine("2 — тільки з початку значення");
+            bool fromStart = ReadInt("Режим: ", 1, 2) == 2;
+            Console.WriteLine();
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                string where = "";                                   // сюди збираємо назви полів, де є збіг
+                if (HasText(vins[i], query, fromStart)) where += "VIN, ";
+                if (HasText(brands[i], query, fromStart)) where += "марка, ";
+                if (HasText(ModelName(modelCodes[i]), query, fromStart)) where += "модель, ";
+                if (HasText(colors[i], query, fromStart)) where += "колір, ";
+
+                if (where.Length > 0)                                // знайшлося хоч в одному полі
+                {
+                    if (found == 0) ShowTableTop();
+                    PrintCar(i);
+                    Console.WriteLine($"       збіг у полі: {where.TrimEnd(',', ' ')}");   // прибираємо кому в кінці
+                    found++;
+                }
+            }
+
+            if (found == 0)
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+            else
+                Console.WriteLine($"Знайдено: {found}.");
+        }
         // Пошук за діапазоном ціни; верхня межа не може бути меншою за нижню
         static void SearchByPrice()//шукати авто за ціною
         {
@@ -551,6 +597,8 @@ namespace AutoSalon
                 Console.WriteLine($"Знайдено: {found}.");
         }
         // Пункт 3: вибір виду пошуку
+        // Пункт 3: вибір виду пошуку
+        // Пункт 3: вибір виду пошуку
         static void SearchCars()//шукати авто
         {
             if (count == 0)
@@ -560,10 +608,12 @@ namespace AutoSalon
             }
             Console.WriteLine("1 — за частиною марки");
             Console.WriteLine("2 — за діапазоном ціни");
-            int kind = ReadInt("Вид пошуку: ", 1, 2);
+            Console.WriteLine("3 — за всіма текстовими полями");
+            int kind = ReadInt("Вид пошуку: ", 1, 3);
             Console.WriteLine();
             if (kind == 1) SearchByBrand();
-            else SearchByPrice();
+            else if (kind == 2) SearchByPrice();
+            else SearchAllFields();
         }
         // Повертає індекс запису з заданим номером або -1, якщо такого немає
         static int FindCarByNumber(int id)//знаходить авто за номером
