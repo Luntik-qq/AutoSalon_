@@ -281,6 +281,58 @@ namespace AutoSalon
             Console.WriteLine();
             ShowValueTable(from, to, step);
         }
+        // Марка або колір: літери, пробіл, дефіс, апостроф; щонайменше 2 літери
+        static bool LooksLikeName(string value)// схоже на назву марки
+        {
+            int letters = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];                                   // value[i] — це char, тому лапки одинарні
+                if (char.IsLetter(c)) letters++;
+                else if (c != ' ' && c != '-' && c != '\'') return false;   // цифра або інший символ — не підходить
+            }
+            return letters >= 2;
+        }
+
+        // Назва моделі: літери, цифри, пробіл, дефіс; хоча б 1 літера (X5, A6)
+        static bool LooksLikeModel(string value)// схоже на назву моделі
+        {
+            int letters = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c)) letters++;
+                else if (!char.IsDigit(c) && c != ' ' && c != '-') return false;
+            }
+            return letters >= 1;
+        }
+
+        // VIN: рівно 17 символів, тільки латинські літери A–Z і цифри
+        static bool LooksLikeVin(string value)// схоже на VIN
+        {
+            if (value.Length != 17) return false;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = char.ToUpper(value[i]);
+                if (!(c >= 'A' && c <= 'Z') && !char.IsDigit(c)) return false;
+            }
+            return true;
+        }
+
+        // Читає марку або колір, перепитує, поки не буде правильно
+        static string ReadName(string prompt)
+        {
+            while (true)
+            {
+                string value = ReadText(prompt);                     // ReadText вже робить Normalize
+                if (value.Length > 30)
+                    Console.WriteLine("Помилка: не більше 30 символів.");
+                else if (!LooksLikeName(value))
+                    Console.WriteLine("Помилка: тільки літери, пробіл, дефіс, апостроф; щонайменше 2 літери.");
+                else
+                    return value;
+            }
+        }
         // Додає новий автомобіль: збирає поля з перевіркою, номер призначає програма
         static void AddCar()
         {
@@ -295,18 +347,17 @@ namespace AutoSalon
                 Console.WriteLine("У довіднику немає активних моделей. Спочатку додайте модель (пункт 15).");
                 return;
             }
-            // 1) збираємо всі поля в локальні змінні
             string vin = ReadText("VIN (17 символів): ");
-            while (vin.Length != 17)
+            while (!LooksLikeVin(vin))
             {
-                Console.WriteLine("Помилка: VIN має містити рівно 17 символів.");
+                Console.WriteLine("Помилка: VIN — рівно 17 латинських літер і цифр.");
                 vin = ReadText("VIN (17 символів): ");
             }
-            string brand = ReadText("Марка: ");
+            string brand = ReadName("Марка: ");
             int modelCode = PickModel();
             int year = ReadInt("Рік випуску (1950–2026): ", 1950, 2026);
             int mileage = ReadInt("Пробіг, км (0–1000000): ", 0, 1000000);
-            string color = ReadText("Колір: ");
+            string color = ReadName("Колір: ");
             double price = ReadDouble("Ціна, грн: ", 1, 100000000);
             bool isSold = ReadYesNo("Чи проданий (так/ні): ");
             // 2) записуємо в масиви
@@ -559,6 +610,7 @@ namespace AutoSalon
             return current;
         }
         // Пункт 4: зміна запису за номером. Номер не редагується
+        // Пункт 4: зміна запису за номером. Номер не редагується
         static void EditCar()//зміна авто
         {
             if (count == 0)
@@ -569,7 +621,7 @@ namespace AutoSalon
 
             int id = ReadInt("Номер авто: ", 1, int.MaxValue);
             int index = FindCarByNumber(id);
-            if (index == -1)                                   // обов'язкова перевірка перед використанням
+            if (index == -1)
             {
                 Console.WriteLine($"Авто №{id} немає.");
                 return;
@@ -578,17 +630,25 @@ namespace AutoSalon
             Console.WriteLine($"Зміна авто №{id}. Порожній Enter — лишити як є.");
 
             string vin = EditText("VIN", vins[index]);
-            if (vin.Length != 17)
-            {
-                Console.WriteLine("  VIN має містити 17 символів, лишаю старий.");
-                vin = vins[index];
-            }
-            vins[index] = vin.ToUpper();
-            brands[index] = EditText("Марка", brands[index]);
+            if (LooksLikeVin(vin)) vins[index] = vin.ToUpper();
+            else Console.WriteLine("  VIN — рівно 17 латинських літер і цифр, лишаю старий.");
+
+            string brand = EditText("Марка", brands[index]);
+            if (LooksLikeName(brand) && brand.Length <= 30) brands[index] = brand;
+            else Console.WriteLine("  Марка — тільки літери, пробіл, дефіс, апостроф, лишаю стару.");
+
             Console.Write($"Змінити модель [{ModelName(modelCodes[index])}]? (так/ні): ");
-            if (ReadYesNo("")) modelCodes[index] = PickModel(); years[index] = EditInt("Рік випуску", years[index], 1950, 2026);
+            if (ReadYesNo(""))
+            {
+                modelCodes[index] = PickModel();
+            }
+            years[index] = EditInt("Рік випуску", years[index], 1950, 2026);
             mileages[index] = EditInt("Пробіг, км", mileages[index], 0, 1000000);
-            colors[index] = EditText("Колір", colors[index]);
+
+            string color = EditText("Колір", colors[index]);
+            if (LooksLikeName(color) && color.Length <= 30) colors[index] = color;
+            else Console.WriteLine("  Колір — тільки літери, пробіл, дефіс, апостроф, лишаю старий.");
+
             prices[index] = EditDouble("Ціна, грн", prices[index], 1, 100000000);
             sold[index] = EditYesNo("Чи проданий", sold[index]);
 
@@ -727,6 +787,11 @@ namespace AutoSalon
                 return;
             }
             string name = ReadText("Назва моделі: ");
+            if (!LooksLikeModel(name))
+            {
+                Console.WriteLine("Помилка: назва моделі — літери, цифри, пробіл, дефіс; хоча б одна літера.");
+                return;
+            }
             if (FindModelByName(name) != -1)
             {
                 Console.WriteLine($"Модель «{name}» вже є в довіднику.");
