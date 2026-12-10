@@ -73,6 +73,7 @@ namespace AutoSalon
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;     // щоб правильно читалися українські літери (і, ї, є)
             Console.WriteLine($"Папка з файлами даних: {AppContext.BaseDirectory}");
+            LoadCars();
             CreateFirstAdmin();
 
             while (true)
@@ -105,7 +106,7 @@ namespace AutoSalon
                     case "5": DeleteCar(); Pause(); break;
                     case "6": ShowTableModel(); Pause(); break;
                     case "7": if (CheckAdmin()) SaveCars(); Pause(); break;
-                    case "8":
+                    case "8": if (CheckAdmin()) LoadCars(); Pause(); break;
                     case "9": Console.WriteLine("Цей пункт з'явиться в наступних роботах."); Pause(); break;
                     case "10": AddTestCars(); Pause(); break;
                     case "11": ShowAbout(); Pause(); break;
@@ -592,6 +593,75 @@ namespace AutoSalon
             }
         }
 
+        // Завантажує авто з cars.txt. Битий рядок пропускаємо, а не падаємо
+        static void LoadCars()
+        {
+            string path = PathTo("cars.txt");
+            if (!File.Exists(path))                         // перший запуск — файлу ще немає, це не помилка
+            {
+                Console.WriteLine("Файл cars.txt не знайдено, починаємо з порожнього сховища.");
+                return;
+            }
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати cars.txt: {e.Message}");
+                return;
+            }
+
+            count = 0;                                      // обнуляємо сховище, інакше записи подвояться
+            int bad = 0;                                    // скільки битих рядків пропустили
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;  // порожній рядок (часто останній) — пропускаємо
+                if (count == Capacity)
+                {
+                    Console.WriteLine("У файлі більше авто, ніж уміщає сховище. Решту пропущено.");
+                    break;
+                }
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 9)                      // неповний рядок — пропускаємо
+                {
+                    bad++;
+                    continue;
+                }
+                // TryParse замість Parse: один зіпсований рядок не зламає все завантаження
+                if (!int.TryParse(parts[0], out int id)
+                    || !int.TryParse(parts[3], out int modelCode)
+                    || !int.TryParse(parts[4], out int year)
+                    || !int.TryParse(parts[5], out int mileage)
+                    || !double.TryParse(parts[7], NumberStyles.Float, CultureInfo.InvariantCulture, out double price)
+                    || !bool.TryParse(parts[8], out bool isSold))
+                {
+                    bad++;
+                    continue;
+                }
+                ids[count] = id;
+                vins[count] = parts[1];
+                brands[count] = parts[2];
+                modelCodes[count] = modelCode;
+                years[count] = year;
+                mileages[count] = mileage;
+                colors[count] = parts[6];
+                prices[count] = price;
+                sold[count] = isSold;
+                count++;
+            }
+
+            nextId = 1;                                     // наступний номер — більший за всі завантажені
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] >= nextId) nextId = ids[i] + 1;
+            }
+
+            Console.Write($"Завантажено авто: {count}.");
+            if (bad > 0) Console.Write($" Пропущено битих рядків: {bad}.");
+            Console.WriteLine();
+        }
         // Назва моделі: літери, цифри, пробіл, дефіс; хоча б 1 літера (X5, A6)
         static bool LooksLikeModel(string value)// схоже на назву моделі
         {
