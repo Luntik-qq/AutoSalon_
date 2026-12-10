@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Text;
+using System.IO;            // File, Path — робота з файлами
+using System.Globalization; // CultureInfo — щоб дробові писалися з крапкою
 
 namespace AutoSalon
 {
@@ -70,6 +72,7 @@ namespace AutoSalon
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;     // щоб правильно читалися українські літери (і, ї, є)
+            Console.WriteLine($"Папка з файлами даних: {AppContext.BaseDirectory}");
             CreateFirstAdmin();
 
             while (true)
@@ -551,6 +554,11 @@ namespace AutoSalon
                 else if (c != ' ' && c != '-' && c != '\'') return false;   // цифра або інший символ — не підходить
             }
             return letters >= 2;
+        }
+        // Повний шлях до файлу даних: файли лежать у папці програми (bin\Debug\...), а не поруч із кодом
+        static string PathTo(string name)
+        {
+            return Path.Combine(AppContext.BaseDirectory, name);   // Path.Combine сам ставить «\» між частинами
         }
 
         // Назва моделі: літери, цифри, пробіл, дефіс; хоча б 1 літера (X5, A6)
