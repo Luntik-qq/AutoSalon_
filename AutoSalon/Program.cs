@@ -111,6 +111,8 @@ namespace AutoSalon
                     case "14": ShowTotals(); Pause(); break;
                     case "15": ManageModels(); Pause(); break;
                     case "16": ShowCodesChar(); Pause(); break;
+                    case "17": ChangePassword(); Pause(); break;
+                    case "18": ShowHash(); Pause(); break;
                     case "0":
                         Console.WriteLine("Ви вийшли з облікового запису.");
                         currentUser = -1;
@@ -154,6 +156,8 @@ namespace AutoSalon
             Console.WriteLine("14 — підсумки");
             if (admin) Console.WriteLine("15 — довідник моделей");
             Console.WriteLine("16 — дослід із кодами символів");
+            Console.WriteLine("17 — змінити пароль");
+            Console.WriteLine("18 — дослід: відбиток пароля");
             Console.WriteLine("0 — вийти з облікового запису");
             Console.Write("Ваш вибір: ");
         }
@@ -504,6 +508,37 @@ namespace AutoSalon
             if (IsAdmin()) return true;
             Console.WriteLine("Ця дія доступна лише адміністратору.");
             return false;
+        }
+        // Зміна пароля: перевіряємо поточний за відбитком, новий питаємо двічі
+        static void ChangePassword()
+        {
+            string current = ReadPassword("Поточний пароль: ");
+            if (PasswordHash(current) != hashes[currentUser])      // порівнюємо відбитки, а не паролі
+            {
+                Console.WriteLine("Поточний пароль неправильний.");
+                return;
+            }
+            string newPassword = ReadPassword("Новий пароль (від 4 символів): ");
+            if (newPassword.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий.");
+                return;
+            }
+            string again = ReadPassword("Повторіть новий пароль: ");
+            if (newPassword != again)
+            {
+                Console.WriteLine("Паролі не збіглися, пароль не змінено.");
+                return;
+            }
+            hashes[currentUser] = PasswordHash(newPassword);
+            Console.WriteLine("Пароль змінено.");
+        }
+
+        // Дослід: показує, яке число-відбиток виходить із введеного тексту
+        static void ShowHash()
+        {
+            string text = ReadText("Текст для відбитка: ");
+            Console.WriteLine($"Відбиток «{text}»: {PasswordHash(text)}");
         }
         // Марка або колір: літери, пробіл, дефіс, апостроф; щонайменше 2 літери
         static bool LooksLikeName(string value)// схоже на назву марки
