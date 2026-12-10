@@ -85,6 +85,7 @@ namespace AutoSalon
                     case "13": ShowTableSales(); Pause(); break;
                     case "14": ShowTotals(); Pause(); break;
                     case "15": ManageModels(); Pause(); break;
+                    case "16": ShowCodesChar(); Pause(); break;
                     case "0": Console.WriteLine("До побачення."); running = false; break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -116,6 +117,7 @@ namespace AutoSalon
             Console.WriteLine("13 — таблиця продажів за марками");
             Console.WriteLine("14 — підсумки");
             Console.WriteLine("15 — довідник моделей");
+            Console.WriteLine("16 — дослід із кодами символів");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         
@@ -280,6 +282,46 @@ namespace AutoSalon
             double step = ReadDouble("Крок (років, напр. 0,5): ", 0.1, 10);
             Console.WriteLine();
             ShowValueTable(from, to, step);
+        }
+        // Дослід: для кожного символа рядка — код у Unicode і скільки байтів він займає в UTF-8
+        static void ShowCodesChar() //показати коди символів
+        {
+            Console.Write("Введіть рядок: ");
+            string text = Console.ReadLine();
+            if (string.IsNullOrEmpty(text))
+            {
+                Console.WriteLine("Рядок порожній.");
+                return;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($"{"Символ",-10}{"Код",10}{"Байтів UTF-8",15}");
+            Console.WriteLine(new string('-', 35));
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                string symbol;
+                int code;
+                // емодзі займає ДВА char (пару), тому беремо обидва разом
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length)
+                {
+                    symbol = text.Substring(i, 2);
+                    code = char.ConvertToUtf32(text[i], text[i + 1]);
+                    i++;                                         // другий char пари вже взяли
+                }
+                else
+                {
+                    symbol = text[i].ToString();
+                    code = (int)text[i];                         // символ — це число: (int) показує його код
+                }
+                int bytes = Encoding.UTF8.GetByteCount(symbol);  // скільки байтів у UTF-8
+                string shown = symbol == " " ? "(пробіл)" : symbol;
+                Console.WriteLine($"{shown,-10}{code,10}{bytes,15}");
+            }
+
+            Console.WriteLine(new string('-', 35));
+            Console.WriteLine($"Символів (Length):          {text.Length}");
+            Console.WriteLine($"Байтів (GetByteCount):      {Encoding.UTF8.GetByteCount(text)}");
         }
         // Марка або колір: літери, пробіл, дефіс, апостроф; щонайменше 2 літери
         static bool LooksLikeName(string value)// схоже на назву марки
