@@ -130,28 +130,32 @@ namespace AutoSalon
             Console.Clear();
         }
         // Виведення головного меню
+        // Виведення головного меню: набір пунктів залежить від ролі
         static void ShowMenu()
         {
-            Console.WriteLine("=== Автосалон ===");
+            bool admin = IsAdmin();
+            Console.WriteLine($"=== Автосалон === ({logins[currentUser]}, {roles[currentUser]})");
             Console.WriteLine("1 — показати всі записи");
-            Console.WriteLine("2 — додати запис");
+            if (admin) Console.WriteLine("2 — додати запис");
             Console.WriteLine("3 — знайти за умовою");
-            Console.WriteLine("4 — змінити запис");
-            Console.WriteLine("5 — видалити запис");
+            if (admin) Console.WriteLine("4 — змінити запис");
+            if (admin) Console.WriteLine("5 — видалити запис");
             Console.WriteLine("6 — зведена таблиця");
-            Console.WriteLine("7 — зберегти у файл");
-            Console.WriteLine("8 — завантажити з файлу");
-            Console.WriteLine("9 — експорт у CSV");
-            Console.WriteLine("10 — заповнити тестовими записами");
+            if (admin)
+            {
+                Console.WriteLine("7 — зберегти у файл");
+                Console.WriteLine("8 — завантажити з файлу");
+                Console.WriteLine("9 — експорт у CSV");
+                Console.WriteLine("10 — заповнити тестовими записами");
+            }
             Console.WriteLine("11 — довідка");
             Console.WriteLine("12 — таблиця залишкової вартості авто");
             Console.WriteLine("13 — таблиця продажів за марками");
             Console.WriteLine("14 — підсумки");
-            Console.WriteLine("15 — довідник моделей");
+            if (admin) Console.WriteLine("15 — довідник моделей");
             Console.WriteLine("16 — дослід із кодами символів");
             Console.WriteLine("0 — вийти з облікового запису");
             Console.Write("Ваш вибір: ");
-        
         }
         // Довідка: тема, сутність і поля застосунку
         static void ShowAbout()
@@ -488,6 +492,19 @@ namespace AutoSalon
                 Pause();
             }
         }
+        // Чи той, хто увійшов, — адміністратор
+        static bool IsAdmin()
+        {
+            return currentUser != -1 && roles[currentUser] == "адміністратор";
+        }
+
+        // Перевірка прав усередині методу: не адмін — відмова. Сховати пункт меню — ще не заборона
+        static bool CheckAdmin()
+        {
+            if (IsAdmin()) return true;
+            Console.WriteLine("Ця дія доступна лише адміністратору.");
+            return false;
+        }
         // Марка або колір: літери, пробіл, дефіс, апостроф; щонайменше 2 літери
         static bool LooksLikeName(string value)// схоже на назву марки
         {
@@ -543,6 +560,7 @@ namespace AutoSalon
         // Додає новий автомобіль: збирає поля з перевіркою, номер призначає програма
         static void AddCar()
         {
+            if (!CheckAdmin()) return;
             if (count == Capacity)                         // перевірка ДО запису
 
             {
@@ -609,6 +627,7 @@ namespace AutoSalon
         // Заповнює сховище 6 готовими записами без запитань
         static void AddTestCars()
         {
+            if (!CheckAdmin()) return;
             if (count + 6 > Capacity)
             {
                 Console.WriteLine("Недостатньо місця для тестових записів.");
@@ -879,6 +898,7 @@ namespace AutoSalon
         // Пункт 4: зміна запису за номером. Номер не редагується
         static void EditCar()//зміна авто
         {
+            if (!CheckAdmin()) return;
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -923,6 +943,7 @@ namespace AutoSalon
         // Пункт 5: видалення авто за номером зі зсувом усіх масивів і підтвердженням
         static void DeleteCar()
         {
+            if (!CheckAdmin()) return;
             if (count == 0)                                    // перевірка 1: порожнє сховище
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -1107,6 +1128,7 @@ namespace AutoSalon
         // Пункт 15: підменю довідника
         static void ManageModels()// керування моделей
         {
+            if (!CheckAdmin()) return;
             Console.WriteLine("1 — показати довідник");
             Console.WriteLine("2 — додати модель");
             Console.WriteLine("3 — вимкнути / увімкнути модель");
