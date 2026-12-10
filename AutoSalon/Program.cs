@@ -29,6 +29,17 @@ namespace AutoSalon
         static int nextModelId = 1;                            // код для наступної позиції
                                                                // Назви стовпців зведеної таблиці — групи років випуску
         static string[] yearGroups = { "до 2016", "2017-18", "2019-20", "2021-22", "2023+" };
+        // ===== Користувачі: третя сутність, паралельні масиви =====
+        const int UserCapacity = 20;                            // місткість
+        static int[] userIds = new int[UserCapacity];           // код користувача
+        static string[] logins = new string[UserCapacity];      // логін (унікальний, без урахування регістру)
+        static int[] hashes = new int[UserCapacity];            // відбиток пароля — САМ пароль не зберігаємо
+        static string[] fullNames = new string[UserCapacity];   // прізвище та ім'я
+        static string[] roles = new string[UserCapacity];       // "користувач" або "адміністратор"
+        static bool[] userActive = new bool[UserCapacity];      // чи активний
+        static int userCount = 0;                               // скільки користувачів
+        static int nextUserId = 1;                              // код для наступного
+        static int currentUser = -1;                            // індекс того, хто увійшов; -1 — ніхто не увійшов
 
         // Номер стовпця (0..4) для року випуску
         static int YearGroupIndex(int year)
@@ -59,6 +70,7 @@ namespace AutoSalon
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;     // щоб правильно читалися українські літери (і, ї, є)
+            CreateFirstAdmin();
 
             bool running = true;
 
@@ -322,6 +334,38 @@ namespace AutoSalon
             Console.WriteLine(new string('-', 35));
             Console.WriteLine($"Символів (Length):          {text.Length}");
             Console.WriteLine($"Байтів (GetByteCount):      {Encoding.UTF8.GetByteCount(text)}");
+        }
+        // Відбиток пароля: число, пораховане з кодів символів. Пароль у масивах не зберігається
+        static int PasswordHash(string password)//«відбиток пароля»
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i];   // множення на 31 — щоб «1234» і «4321» дали різні числа
+            }
+            return hash;
+        }
+
+        // Записує користувача в усі масиви. Єдине місце, де заповнюються масиви користувачів
+        static void SaveUser(string login, int hash, string fullName, string role)
+        {
+            userIds[userCount] = nextUserId;
+            logins[userCount] = login;
+            hashes[userCount] = hash;
+            fullNames[userCount] = fullName;
+            roles[userCount] = role;
+            userActive[userCount] = true;
+            userCount++;
+            nextUserId++;
+        }
+
+        // Якщо користувачів немає — програма сама створює адміністратора, інакше увійти буде неможливо
+        static void CreateFirstAdmin()
+        {
+            if (userCount > 0) return;
+            SaveUser("admin", PasswordHash("admin"), "Адміністратор системи", "адміністратор");
+            Console.WriteLine("Створено першого адміністратора: логін admin, пароль admin.");
+            Console.WriteLine();
         }
         // Марка або колір: літери, пробіл, дефіс, апостроф; щонайменше 2 літери
         static bool LooksLikeName(string value)// схоже на назву марки
