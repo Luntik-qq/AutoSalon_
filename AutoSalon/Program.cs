@@ -104,7 +104,7 @@ namespace AutoSalon
                     case "4": EditCar(); Pause(); break;
                     case "5": DeleteCar(); Pause(); break;
                     case "6": ShowTableModel(); Pause(); break;
-                    case "7":
+                    case "7": if (CheckAdmin()) SaveCars(); Pause(); break;
                     case "8":
                     case "9": Console.WriteLine("Цей пункт з'явиться в наступних роботах."); Pause(); break;
                     case "10": AddTestCars(); Pause(); break;
@@ -559,6 +559,37 @@ namespace AutoSalon
         static string PathTo(string name)
         {
             return Path.Combine(AppContext.BaseDirectory, name);   // Path.Combine сам ставить «\» між частинами
+        }
+        // Зберігає всі авто у cars.txt: один рядок на авто, поля через «;»
+        static void SaveCars()
+        {
+            string path = PathTo("cars.txt");
+            string[] lines = new string[count];        // розміром count, а не Capacity — без порожніх рядків
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = ids[i] + ";"
+                    + vins[i] + ";"
+                    + brands[i] + ";"
+                    + modelCodes[i] + ";"
+                    + years[i] + ";"
+                    + mileages[i] + ";"
+                    + colors[i] + ";"
+                    + prices[i].ToString(CultureInfo.InvariantCulture) + ";"   // з крапкою, а не комою
+                    + sold[i];
+            }
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);   // затирає старий вміст новим
+                Console.WriteLine($"Збережено авто: {count}.");
+            }
+            catch (IOException e)                                 // файл відкритий в іншій програмі
+            {
+                Console.WriteLine($"Не вдалося зберегти: {e.Message}");
+            }
+            catch (UnauthorizedAccessException e)                 // немає прав на запис
+            {
+                Console.WriteLine($"Не вдалося зберегти: {e.Message}");
+            }
         }
 
         // Назва моделі: літери, цифри, пробіл, дефіс; хоча б 1 літера (X5, A6)
