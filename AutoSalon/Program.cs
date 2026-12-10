@@ -72,11 +72,24 @@ namespace AutoSalon
             Console.InputEncoding = Encoding.UTF8;     // щоб правильно читалися українські літери (і, ї, є)
             CreateFirstAdmin();
 
-            bool running = true;
+            while (true)
+            {
+                currentUser = StartScreen();           // поки не увійшов — меню немає
+                if (currentUser == -1) break;          // обрали «вийти з програми»
+                Console.Clear();
+                Console.WriteLine($"Вітаємо, {fullNames[currentUser]} ({roles[currentUser]})!");
+                RunMenu();
+            }
+            Console.WriteLine("До побачення.");
+        }
 
+        // Головне меню — працює тільки після входу
+        static void RunMenu()
+        {
+            bool running = true;
             while (running)
             {
-                ShowMenu(); 
+                ShowMenu();
                 string choice = Console.ReadLine();
                 Console.WriteLine();
 
@@ -98,11 +111,17 @@ namespace AutoSalon
                     case "14": ShowTotals(); Pause(); break;
                     case "15": ManageModels(); Pause(); break;
                     case "16": ShowCodesChar(); Pause(); break;
-                    case "0": Console.WriteLine("До побачення."); running = false; break;
+                    case "0":
+                        Console.WriteLine("Ви вийшли з облікового запису.");
+                        currentUser = -1;
+                        running = false;
+                        Pause();
+                        break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
             }
         }
+        
         // Пауза перед поверненням у меню та очищення екрана
         static void Pause()
         {
@@ -130,7 +149,7 @@ namespace AutoSalon
             Console.WriteLine("14 — підсумки");
             Console.WriteLine("15 — довідник моделей");
             Console.WriteLine("16 — дослід із кодами символів");
-            Console.WriteLine("0 — вихід");
+            Console.WriteLine("0 — вийти з облікового запису");
             Console.Write("Ваш вибір: ");
         
         }
@@ -366,6 +385,108 @@ namespace AutoSalon
             SaveUser("admin", PasswordHash("admin"), "Адміністратор системи", "адміністратор");
             Console.WriteLine("Створено першого адміністратора: логін admin, пароль admin.");
             Console.WriteLine();
+        }
+        // Читає пароль, не показуючи його: замість літер друкує зірочки
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);      // true — клавішу НЕ показувати на екрані
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);   // прибираємо останній символ
+                        Console.Write("\b \b");                                  // стираємо зірочку з екрана
+                    }
+                    continue;
+                }
+                password += key.KeyChar;
+                Console.Write("*");
+            }
+        }
+
+        // Реєстрація: логін унікальний без урахування регістру, пароль від 4 символів, роль завжди «користувач»
+        static bool Register()
+        {
+            if (userCount == UserCapacity)
+            {
+                Console.WriteLine("Більше користувачів додати не можна.");
+                return false;
+            }
+            string login = ReadText("Логін (3–20 символів): ");
+            if (login.Length < 3 || login.Length > 20)
+            {
+                Console.WriteLine("Логін має бути від 3 до 20 символів.");
+                return false;
+            }
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower())     // koval і Koval — той самий логін
+                {
+                    Console.WriteLine("Такий логін уже зайнятий.");
+                    return false;
+                }
+            }
+            string password = ReadPassword("Пароль (від 4 символів): ");
+            if (password.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий.");
+                return false;
+            }
+            string fullName = ReadName("Прізвище та ім'я: ");
+            SaveUser(login, PasswordHash(password), fullName, "користувач");   // роль НЕ питаємо
+            Console.WriteLine($"Користувача {login} створено. Тепер можна увійти.");
+            return true;
+        }
+
+        // Вхід: повертає індекс користувача або -1. Одне повідомлення на обидві помилки
+        static int Login()
+        {
+            string login = ReadText("Логін: ");
+            string password = ReadPassword("Пароль: ");
+            int hash = PasswordHash(password);                   // рахуємо відбиток введеного пароля
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower() && hashes[i] == hash && userActive[i])
+                {
+                    return i;
+                }
+            }
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
+        }
+
+        // Стартовий екран: до входу жодна дія меню недоступна
+        static int StartScreen()
+        {
+            while (true)
+            {
+                Console.WriteLine("=== Вхід в Автосалон ===");
+                Console.WriteLine("1 — увійти");
+                Console.WriteLine("2 — зареєструватися");
+                Console.WriteLine("0 — вийти з програми");
+                Console.Write("Ваш вибір: ");
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                if (choice == "1")
+                {
+                    int index = Login();
+                    if (index != -1) return index;              // вхід вдалий — повертаємо, хто увійшов
+                }
+                else if (choice == "2") Register();
+                else if (choice == "0") return -1;
+                else Console.WriteLine("Немає такого пункту.");
+                Pause();
+            }
         }
         // Марка або колір: літери, пробіл, дефіс, апостроф; щонайменше 2 літери
         static bool LooksLikeName(string value)// схоже на назву марки
