@@ -42,6 +42,7 @@ namespace AutoSalon
         static int userCount = 0;                               // скільки користувачів
         static int nextUserId = 1;                              // код для наступного
         static int currentUser = -1;                            // індекс того, хто увійшов; -1 — ніхто не увійшов
+        static bool hasChanges = false;   // «є незбережені зміни»: ставлять методи, що змінюють дані; скидає збереження
 
         // Номер стовпця (0..4) для року випуску
         static int YearGroupIndex(int year)
@@ -73,8 +74,8 @@ namespace AutoSalon
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;     // щоб правильно читалися українські літери (і, ї, є)
             Console.WriteLine($"Папка з файлами даних: {AppContext.BaseDirectory}");
-            LoadCars();
-            CreateFirstAdmin();
+            LoadAll();
+            CreateFirstAdmin();          // тільки якщо в users.txt нікого немає
 
             while (true)
             {
@@ -83,6 +84,10 @@ namespace AutoSalon
                 Console.Clear();
                 Console.WriteLine($"Вітаємо, {fullNames[currentUser]} ({roles[currentUser]})!");
                 RunMenu();
+            }
+            if (hasChanges && ReadYesNo("Є незбережені зміни. Зберегти перед виходом? (так/ні): "))
+            {
+                SaveAll();
             }
             Console.WriteLine("До побачення.");
         }
@@ -105,8 +110,17 @@ namespace AutoSalon
                     case "4": EditCar(); Pause(); break;
                     case "5": DeleteCar(); Pause(); break;
                     case "6": ShowTableModel(); Pause(); break;
-                    case "7": if (CheckAdmin()) SaveCars(); Pause(); break;
-                    case "8": if (CheckAdmin()) LoadCars(); Pause(); break;
+                    case "7": if (CheckAdmin()) SaveAll(); Pause(); break;
+                    case "8":
+                        if (CheckAdmin())
+                        {
+                            LoadAll();
+                            Console.WriteLine("Дані перезавантажено з файлів. Увійдіть знову.");
+                            currentUser = -1;
+                            running = false;            // після перезавантаження — на екран входу
+                        }
+                        Pause();
+                        break;
                     case "9": Console.WriteLine("Цей пункт з'явиться в наступних роботах."); Pause(); break;
                     case "10": AddTestCars(); Pause(); break;
                     case "11": ShowAbout(); Pause(); break;
@@ -388,6 +402,7 @@ namespace AutoSalon
             userActive[userCount] = true;
             userCount++;
             nextUserId++;
+            hasChanges = true;
         }
 
         // Якщо користувачів немає — програма сама створює адміністратора, інакше увійти буде неможливо
@@ -437,6 +452,11 @@ namespace AutoSalon
             if (login.Length < 3 || login.Length > 20)
             {
                 Console.WriteLine("Логін має бути від 3 до 20 символів.");
+                return false;
+            }
+            if (login.Contains(";"))                         // «;» — роздільник полів у файлі
+            {
+                Console.WriteLine("Логін не може містити символ «;».");
                 return false;
             }
             for (int i = 0; i < userCount; i++)
@@ -535,6 +555,7 @@ namespace AutoSalon
                 return;
             }
             hashes[currentUser] = PasswordHash(newPassword);
+            hasChanges = true;
             Console.WriteLine("Пароль змінено.");
         }
 
@@ -562,9 +583,28 @@ namespace AutoSalon
             return Path.Combine(AppContext.BaseDirectory, name);   // Path.Combine сам ставить «\» між частинами
         }
         // Зберігає всі авто у cars.txt: один рядок на авто, поля через «;»
-        static void SaveCars()
+        // Записує рядки у файл. Повертає false, якщо не вдалося (файл відкритий, немає прав)
+        static bool WriteLinesToFile(string name, string[] lines)
         {
-            string path = PathTo("cars.txt");
+            try
+            {
+                File.WriteAllLines(PathTo(name), lines, Encoding.UTF8);   // затирає старий вміст новим
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти {name}: {e.Message}");
+            }
+            catch (UnauthorizedAccessException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти {name}: {e.Message}");
+            }
+            return false;
+        }
+
+        // Зберігає всі авто у cars.txt: один рядок на авто, поля через «;»
+        static bool SaveCars()
+        {
             string[] lines = new string[count];        // розміром count, а не Capacity — без порожніх рядків
             for (int i = 0; i < count; i++)
             {
@@ -578,19 +618,9 @@ namespace AutoSalon
                     + prices[i].ToString(CultureInfo.InvariantCulture) + ";"   // з крапкою, а не комою
                     + sold[i];
             }
-            try
-            {
-                File.WriteAllLines(path, lines, Encoding.UTF8);   // затирає старий вміст новим
-                Console.WriteLine($"Збережено авто: {count}.");
-            }
-            catch (IOException e)                                 // файл відкритий в іншій програмі
-            {
-                Console.WriteLine($"Не вдалося зберегти: {e.Message}");
-            }
-            catch (UnauthorizedAccessException e)                 // немає прав на запис
-            {
-                Console.WriteLine($"Не вдалося зберегти: {e.Message}");
-            }
+            if (!WriteLinesToFile("cars.txt", lines)) return false;
+            Console.WriteLine($"Збережено авто: {count}.");
+            return true;
         }
 
         // Завантажує авто з cars.txt. Битий рядок пропускаємо, а не падаємо
@@ -661,6 +691,128 @@ namespace AutoSalon
             Console.Write($"Завантажено авто: {count}.");
             if (bad > 0) Console.Write($" Пропущено битих рядків: {bad}.");
             Console.WriteLine();
+        }
+        // Довідник моделей у models.txt: код;назва;активна
+        static bool SaveModels()
+        {
+            string[] lines = new string[modelCount];
+            for (int i = 0; i < modelCount; i++)
+            {
+                lines[i] = modelIds[i] + ";" + modelNames[i] + ";" + modelActive[i];
+            }
+            if (!WriteLinesToFile("models.txt", lines)) return false;
+            Console.WriteLine($"Збережено моделей: {modelCount}.");
+            return true;
+        }
+
+        static void LoadModels()
+        {
+            string path = PathTo("models.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл models.txt не знайдено, довідник порожній.");
+                return;
+            }
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            modelCount = 0;
+            int bad = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (modelCount == ModelCapacity) break;
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 3
+                    || !int.TryParse(parts[0], out int id)
+                    || !bool.TryParse(parts[2], out bool active))
+                {
+                    bad++;
+                    continue;
+                }
+                modelIds[modelCount] = id;
+                modelNames[modelCount] = parts[1];
+                modelActive[modelCount] = active;
+                modelCount++;
+            }
+            nextModelId = 1;
+            for (int i = 0; i < modelCount; i++)
+            {
+                if (modelIds[i] >= nextModelId) nextModelId = modelIds[i] + 1;
+            }
+            Console.Write($"Завантажено моделей: {modelCount}.");
+            if (bad > 0) Console.Write($" Пропущено битих рядків: {bad}.");
+            Console.WriteLine();
+        }
+
+        // Користувачі в users.txt: код;логін;відбиток;ім'я;роль;активний. Пароля у файлі немає — лише відбиток
+        static bool SaveUsers()
+        {
+            string[] lines = new string[userCount];
+            for (int i = 0; i < userCount; i++)
+            {
+                lines[i] = userIds[i] + ";" + logins[i] + ";" + hashes[i] + ";"
+                    + fullNames[i] + ";" + roles[i] + ";" + userActive[i];
+            }
+            if (!WriteLinesToFile("users.txt", lines)) return false;
+            Console.WriteLine($"Збережено користувачів: {userCount}.");
+            return true;
+        }
+
+        static void LoadUsers()
+        {
+            string path = PathTo("users.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл users.txt не знайдено.");
+                return;
+            }
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            userCount = 0;
+            int bad = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (userCount == UserCapacity) break;
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 6
+                    || !int.TryParse(parts[0], out int id)
+                    || !int.TryParse(parts[2], out int hash)
+                    || !bool.TryParse(parts[5], out bool active))
+                {
+                    bad++;
+                    continue;
+                }
+                userIds[userCount] = id;
+                logins[userCount] = parts[1];
+                hashes[userCount] = hash;
+                fullNames[userCount] = parts[3];
+                roles[userCount] = parts[4];
+                userActive[userCount] = active;
+                userCount++;
+            }
+            nextUserId = 1;
+            for (int i = 0; i < userCount; i++)
+            {
+                if (userIds[i] >= nextUserId) nextUserId = userIds[i] + 1;
+            }
+            Console.Write($"Завантажено користувачів: {userCount}.");
+            if (bad > 0) Console.Write($" Пропущено битих рядків: {bad}.");
+            Console.WriteLine();
+        }
+
+        // Зберегти все одним викликом
+        static void SaveAll()
+        {
+            bool ok = SaveModels() & SaveCars() & SaveUsers();   // одинарне & — виконуються всі три, навіть якщо один не вдався
+            if (ok) hasChanges = false;                         // зміни збережені
+        }
+
+        // Завантажити все. Порядок важливий: спершу довідник, потім авто, яке на нього посилається
+        static void LoadAll()
+        {
+            LoadModels();
+            LoadCars();
+            LoadUsers();
+            hasChanges = false;
         }
         // Назва моделі: літери, цифри, пробіл, дефіс; хоча б 1 літера (X5, A6)
         static bool LooksLikeModel(string value)// схоже на назву моделі
@@ -738,6 +890,7 @@ namespace AutoSalon
         // Записує одне авто в усі масиви під індексом count. Єдине місце, де заповнюються масиви
         static void SaveCar(string vin, string brand, int modelCode, int year, int mileage, string color, double price, bool isSold)
         {
+
             ids[count] = nextId;
             vins[count] = vin.ToUpper();
             brands[count] = brand;
@@ -750,6 +903,7 @@ namespace AutoSalon
 
             count++;                 // тільки ПІСЛЯ присвоєнь
             nextId++;
+            hasChanges = true;
         }
         // Виводить усі авто таблицею з вирівняними стовпцями
         static void ShowAllCars()
@@ -1083,12 +1237,14 @@ namespace AutoSalon
             sold[index] = EditYesNo("Чи проданий", sold[index]);
 
             Console.WriteLine($"Авто №{id} оновлено.");
+            hasChanges = true;
         }
         // Пункт 5: видалення авто за номером зі зсувом усіх масивів і підтвердженням
         static void DeleteCar()
         {
             if (!CheckAdmin()) return;
             if (count == 0)                                    // перевірка 1: порожнє сховище
+
             {
                 Console.WriteLine("Сховище порожнє.");
                 return;
@@ -1122,6 +1278,7 @@ namespace AutoSalon
                 sold[i] = sold[i + 1];
             }
             count--;                                           // останній запис тепер поза count
+            hasChanges = true;
 
             Console.WriteLine($"Авто №{id} видалено. Лишилося записів: {count}.");
         }
@@ -1207,6 +1364,7 @@ namespace AutoSalon
             modelActive[modelCount] = true;
             modelCount++;
             nextModelId++;
+            hasChanges = true;
         }
 
         // Додавання моделі з перевіркою на унікальність назви
@@ -1266,6 +1424,7 @@ namespace AutoSalon
                 return;
             }
             modelActive[i] = !modelActive[i];           // ! — перемикає true ↔ false
+            hasChanges = true;
             Console.WriteLine($"Модель «{modelNames[i]}» тепер {(modelActive[i] ? "активна" : "вимкнена")}.");
         }
 
