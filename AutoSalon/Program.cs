@@ -43,6 +43,7 @@ namespace AutoSalon
         static int nextUserId = 1;                              // код для наступного
         static int currentUser = -1;                            // індекс того, хто увійшов; -1 — ніхто не увійшов
         static bool hasChanges = false;   // «є незбережені зміни»: ставлять методи, що змінюють дані; скидає збереження
+        const char Separator = ',';       // роздільник полів у CSV — в одному місці
 
         // Номер стовпця (0..4) для року випуску
         static int YearGroupIndex(int year)
@@ -121,7 +122,7 @@ namespace AutoSalon
                         }
                         Pause();
                         break;
-                    case "9": Console.WriteLine("Цей пункт з'явиться в наступних роботах."); Pause(); break;
+                    case "9": if (CheckAdmin()) ExportCsv(); Pause(); break;
                     case "10": AddTestCars(); Pause(); break;
                     case "11": ShowAbout(); Pause(); break;
                     case "12": RunTableValue(); Pause(); break;
@@ -573,7 +574,7 @@ namespace AutoSalon
             {
                 char c = value[i];                                   // value[i] — це char, тому лапки одинарні
                 if (char.IsLetter(c)) letters++;
-                else if (c != ' ' && c != '-' && c != '\'') return false;   // цифра або інший символ — не підходить
+                else if (c != ' ' && c != '-' && c != '\'' && c != ',') return false;   // кома — для «сірий, металік»            
             }
             return letters >= 2;
         }
@@ -815,6 +816,53 @@ namespace AutoSalon
             hasChanges = false;
         }
         // Назва моделі: літери, цифри, пробіл, дефіс; хоча б 1 літера (X5, A6)
+        // Готує значення для CSV: якщо в ньому є роздільник, лапки чи перенос — бере в лапки
+        static string Escape(string value)
+        {
+            if (value == null) return "";
+            bool needQuotes = value.Contains(Separator)
+                || value.Contains("\"")
+                || value.Contains("\n");
+            if (!needQuotes) return value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";   // СПЕРШУ подвоюємо лапки, ПОТІМ огортаємо
+        }
+
+        // Експорт усіх авто в cars.csv: заголовок + один рядок на авто
+        static void ExportCsv()
+        {
+            string path = PathTo("cars.csv");
+            string[] lines = new string[count + 1];               // +1 — рядок під заголовок
+            lines[0] = string.Join(Separator,
+                "Номер", "VIN", "Марка", "Модель", "Рік", "Пробіг", "Колір", "Ціна", "Продано");
+            for (int i = 0; i < count; i++)
+            {
+                lines[i + 1] = string.Join(Separator,
+                    ids[i].ToString(),
+                    Escape(vins[i]),
+                    Escape(brands[i]),
+                    Escape(ModelName(modelCodes[i])),             // назва моделі, а не код — щоб людині було зрозуміло
+                    years[i].ToString(),
+                    mileages[i].ToString(),
+                    Escape(colors[i]),
+                    prices[i].ToString("F2", CultureInfo.InvariantCulture),   // з крапкою
+                    sold[i] ? "так" : "ні");
+            }
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Вивантажено авто: {count}");
+                Console.WriteLine($"Файл: {path}");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Немає прав на запис у цю папку або файл лише для читання.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося записати: {e.Message}");
+                Console.WriteLine("Можливо, файл відкритий в Excel — закрийте його і спробуйте ще раз.");
+            }
+        }
         static bool LooksLikeModel(string value)// схоже на назву моделі
         {
             int letters = 0;
