@@ -1431,8 +1431,7 @@ namespace AutoSalon
             if (LooksLikeName(brand) && brand.Length <= 30) brands[index] = brand;
             else Console.WriteLine("  Марка — тільки літери, пробіл, дефіс, апостроф, лишаю стару.");
 
-            Console.Write($"Змінити модель [{ModelName(modelCodes[index])}]? (так/ні): ");
-            if (ReadYesNo(""))
+            if (ReadYesNo($"Змінити модель [{ModelName(modelCodes[index])}]? (так/ні): "))
             {
                 modelCodes[index] = PickModel();
             }
