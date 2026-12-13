@@ -436,6 +436,7 @@ namespace AutoSalon
                     }
                     continue;
                 }
+                if (char.IsControl(key.KeyChar) || key.KeyChar == '\0') continue;   // стрілки, Tab тощо — не символи пароля
                 password += key.KeyChar;
                 Console.Write("*");
             }
