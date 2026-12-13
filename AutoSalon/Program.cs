@@ -122,7 +122,7 @@ namespace AutoSalon
                         }
                         Pause();
                         break;
-                    case "9": if (CheckAdmin()) ExportCsv(); Pause(); break;
+                    case "9": CsvMenu(); Pause(); break;
                     case "10": AddTestCars(); Pause(); break;
                     case "11": ShowAbout(); Pause(); break;
                     case "12": RunTableValue(); Pause(); break;
@@ -166,7 +166,7 @@ namespace AutoSalon
             {
                 Console.WriteLine("7 — зберегти у файл");
                 Console.WriteLine("8 — завантажити з файлу");
-                Console.WriteLine("9 — експорт у CSV");
+                Console.WriteLine("9 — експорт / імпорт CSV");
                 Console.WriteLine("10 — заповнити тестовими записами");
             }
             Console.WriteLine("11 — довідка");
@@ -930,6 +930,100 @@ namespace AutoSalon
                 Console.WriteLine("Можливо, він відкритий в Excel — закрийте його.");
             }
             return null;
+        }
+        // Імпорт із cars.csv: користувач обирає «додати» чи «замінити»; битий рядок пропускаємо і пояснюємо чому
+        static void ImportCsv()
+        {
+            Console.WriteLine("1 — додати прочитане до наявних авто");
+            Console.WriteLine("2 — замінити ним усе сховище");
+            bool replace = ReadInt("Режим імпорту: ", 1, 2) == 2;
+
+            string[] lines = ReadCsvLines(PathTo("cars.csv"));
+            if (lines == null) return;                     // файл не прочитано — сховище НЕ чіпаємо
+
+            if (replace)
+            {
+                count = 0;                                 // чистимо тільки ПІСЛЯ того, як файл успішно прочитано
+                nextId = 1;
+            }
+
+            string[] rejected = new string[lines.Length];  // причини відкинутих рядків
+            int rejectedCount = 0;
+            int read = 0, accepted = 0, overflow = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                int number = i + 1;                        // номер рядка у файлі — для звіту
+                if (lines[i].Trim().Length == 0) continue; // порожні рядки пропускаємо
+                string[] parts = SplitCsvLine(lines[i]);
+                if (i == 0 && !int.TryParse(parts[0], out _)) continue;   // перше поле не число — це заголовок
+
+                read++;
+                if (parts.Length != 9)
+                {
+                    rejected[rejectedCount++] = $"рядок {number}: полів {parts.Length} замість 9";
+                    continue;
+                }
+
+                string vin = parts[1].Trim().ToUpper();
+                string brand = Normalize(parts[2]);
+                string model = Normalize(parts[3]);
+                string color = Normalize(parts[6]);
+                string soldText = parts[8].Trim().ToLower();
+                bool okYear = int.TryParse(parts[4], out int year);
+                bool okMileage = int.TryParse(parts[5], out int mileage);
+                bool okPrice = double.TryParse(parts[7], NumberStyles.Float, CultureInfo.InvariantCulture, out double price);
+                int modelIndex = FindModelByName(model);
+
+                string reason = "";                        // порожньо — рядок добрий
+                if (!LooksLikeVin(vin)) reason = $"VIN «{vin}» некоректний";
+                else if (!LooksLikeName(brand)) reason = $"марка «{brand}» некоректна";
+                else if (modelIndex == -1) reason = $"моделі «{model}» немає в довіднику";
+                else if (!okYear) reason = $"«{parts[4]}» не є числом (рік)";
+                else if (year < 1950 || year > 2026) reason = $"рік {year} поза межами 1950–2026";
+                else if (!okMileage || mileage < 0) reason = $"пробіг «{parts[5]}» некоректний";
+                else if (!LooksLikeName(color)) reason = $"колір «{color}» некоректний";
+                else if (!okPrice || price <= 0) reason = $"ціна «{parts[7]}» некоректна";
+                else if (soldText != "так" && soldText != "ні") reason = $"«{parts[8]}» — має бути так/ні";
+
+                if (reason != "")
+                {
+                    rejected[rejectedCount++] = $"рядок {number}: {reason}";
+                    continue;
+                }
+                if (count == Capacity)                     // сховище повне — рахуємо, скільки не влізло
+                {
+                    overflow++;
+                    continue;
+                }
+                SaveCar(vin, brand, modelIds[modelIndex], year, mileage, color, price, soldText == "так");
+                accepted++;
+            }
+
+            // звіт про імпорт
+            Console.WriteLine();
+            Console.WriteLine($"Прочитано рядків: {read}");
+            Console.WriteLine($"Прийнято:         {accepted}");
+            Console.WriteLine($"Відкинуто:        {rejectedCount}");
+            for (int i = 0; i < rejectedCount; i++)
+            {
+                Console.WriteLine($"  {rejected[i]}");
+            }
+            if (overflow > 0)
+                Console.WriteLine($"Не вмістилося (сховище заповнене, місткість {Capacity}): {overflow}");
+            Console.WriteLine($"Усього авто в сховищі: {count}");
+        }
+
+        // Пункт 9: підменю CSV
+        static void CsvMenu()
+        {
+            if (!CheckAdmin()) return;
+            Console.WriteLine("1 — експорт у CSV");
+            Console.WriteLine("2 — імпорт із CSV");
+            int action = ReadInt("Дія: ", 1, 2);
+            Console.WriteLine();
+            if (action == 1) ExportCsv();
+            else ImportCsv();
         }
         static bool LooksLikeModel(string value)// схоже на назву моделі
         {
