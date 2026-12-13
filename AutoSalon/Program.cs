@@ -113,7 +113,7 @@ namespace AutoSalon
                     case "6": ShowTableModel(); Pause(); break;
                     case "7": if (CheckAdmin()) SaveAll(); Pause(); break;
                     case "8":
-                        if (CheckAdmin())
+                        if (CheckAdmin() && (!hasChanges || ReadYesNo("Є незбережені зміни, вони пропадуть. Продовжити? (так/ні): ")))
                         {
                             LoadAll();
                             Console.WriteLine("Дані перезавантажено з файлів. Увійдіть знову.");
