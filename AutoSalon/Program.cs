@@ -863,6 +863,74 @@ namespace AutoSalon
                 Console.WriteLine("Можливо, файл відкритий в Excel — закрийте його і спробуйте ще раз.");
             }
         }
+        // Ділить рядок CSV на поля з урахуванням лапок: кома всередині "..." — не роздільник
+        static string[] SplitCsvLine(string line)
+        {
+            // перший прохід — рахуємо, скільки полів, щоб створити масив потрібного розміру
+            int fields = 1;
+            bool inQuotes = false;
+            for (int i = 0; i < line.Length; i++)
+            {
+                if (line[i] == '"') inQuotes = !inQuotes;
+                else if (line[i] == Separator && !inQuotes) fields++;
+            }
+
+            // другий прохід — збираємо поля
+            string[] parts = new string[fields];
+            int k = 0;
+            string current = "";
+            inQuotes = false;
+            for (int i = 0; i < line.Length; i++)
+            {
+                char c = line[i];
+                if (c == '"')
+                {
+                    if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        current += '"';                    // "" всередині лапок — це одна лапка
+                        i++;
+                    }
+                    else inQuotes = !inQuotes;             // відкрили або закрили лапки
+                }
+                else if (c == Separator && !inQuotes)
+                {
+                    parts[k] = current;                    // поле закінчилось
+                    k++;
+                    current = "";
+                }
+                else current += c;
+            }
+            parts[k] = current;                            // останнє поле
+            return parts;
+        }
+
+        // Читає файл. Кожен виняток — окремою гілкою зі своїм повідомленням. Повертає null, якщо не вдалося
+        static string[] ReadCsvLines(string path)
+        {
+            try
+            {
+                return File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (FileNotFoundException)                  // конкретні винятки — ПЕРЕД IOException
+            {
+                Console.WriteLine($"Файл не знайдено: {path}");
+                Console.WriteLine("Спершу зробіть експорт або покладіть файл cars.csv у папку програми.");
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Папку з файлом не знайдено.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Немає прав на читання цього файлу.");
+            }
+            catch (IOException e)                          // загальніший — останнім
+            {
+                Console.WriteLine($"Файл зайнятий іншою програмою: {e.Message}");
+                Console.WriteLine("Можливо, він відкритий в Excel — закрийте його.");
+            }
+            return null;
+        }
         static bool LooksLikeModel(string value)// схоже на назву моделі
         {
             int letters = 0;
