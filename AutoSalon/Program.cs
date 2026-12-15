@@ -55,14 +55,14 @@ namespace AutoSalon
             return 4;
         }
         // Будує сітку «модель × група років»: у комірці кількість авто
-        static double[,] BuildGrid(bool sumPrices)
+        static double[,] BuildGrid(bool sumPrices)// «сітка» — двовимірний масив double
         {
             double[,] grid = new double[modelCount, yearGroups.Length];   // новий масив уже заповнений нулями
 
             for (int k = 0; k < count; k++)
             {
-                int row = FindModelByCode(modelCodes[k]);
-                int col = YearGroupIndex(years[k]);
+                int row = FindModelByCode(modelCodes[k]);//Рядок
+                int col = YearGroupIndex(years[k]);//Стовпець
                 if (row >= 0)
                 {
                     grid[row, col] += sumPrices ? prices[k] : 1;   // один метод, два режими
@@ -197,7 +197,7 @@ namespace AutoSalon
             Console.WriteLine("Підсумок: середня ціна за марками, кількість проданих авто за місяць");
         }
         // Табулювання: залишкова вартість авто залежно від віку
-        static void ShowValueTable(double from, double to, double step)
+        static void ShowValueTable(double from, double to, double step)// «таблиця залишкової вартості»
         {
             double price = 1000000;   // ціна нового авто, грн
             Console.WriteLine($"Залишкова вартість авто ціною {price} грн");
@@ -220,8 +220,8 @@ namespace AutoSalon
             string[] brands = { "BMW", "Audi", "Toyota", "Skoda", "Renault" };
             string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер" };
             // розміри таблиці питаємо в користувача
-            int rows = ReadInt($"Скільки марок показати (1–{brands.Length})? ", 1, brands.Length);
-            int cols = ReadInt($"Скільки місяців показати (1–{months.Length})? ", 1, months.Length);
+            int rows = ReadInt($"Скільки марок показати (1–{brands.Length})? ", 1, brands.Length);//рядки
+            int cols = ReadInt($"Скільки місяців показати (1–{months.Length})? ", 1, months.Length);//стовпці
             Random random = new Random(16);               // фіксоване число — однакові дані при кожному запуску
             int[] colSums = new int[cols];                // суми по стовпцях
             int total = 0;                                // загальний підсумок
@@ -358,7 +358,7 @@ namespace AutoSalon
 
             for (int i = 0; i < text.Length; i++)
             {
-                string symbol;
+                string symbol;//що показати 
                 int code;
                 // емодзі займає ДВА char (пару), тому беремо обидва разом
                 if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length)
@@ -456,7 +456,7 @@ namespace AutoSalon
                 Console.WriteLine("Логін має бути від 3 до 20 символів.");
                 return false;
             }
-            if (login.Contains(";"))                         // «;» — роздільник полів у файлі
+            if (login.Contains(";"))                         // Contains - містить «;» — роздільник полів у файлі
             {
                 Console.WriteLine("Логін не може містити символ «;».");
                 return false;
@@ -536,7 +536,7 @@ namespace AutoSalon
             return false;
         }
         // Зміна пароля: перевіряємо поточний за відбитком, новий питаємо двічі
-        static void ChangePassword()
+        static void ChangePassword()//змінити пароль
         {
             string current = ReadPassword("Поточний пароль: ");
             if (PasswordHash(current) != hashes[currentUser])      // порівнюємо відбитки, а не паролі
@@ -580,13 +580,13 @@ namespace AutoSalon
             return letters >= 2;
         }
         // Повний шлях до файлу даних: файли лежать у папці програми (bin\Debug\...), а не поруч із кодом
-        static string PathTo(string name)
+        static string PathTo(string name)//повний шлях до файлу даних
         {
             return Path.Combine(AppContext.BaseDirectory, name);   // Path.Combine сам ставить «\» між частинами
         }
         // Зберігає всі авто у cars.txt: один рядок на авто, поля через «;»
         // Записує рядки у файл. Повертає false, якщо не вдалося (файл відкритий, немає прав)
-        static bool WriteLinesToFile(string name, string[] lines)
+        static bool WriteLinesToFile(string name, string[] lines)//записує рядки у файл
         {
             try
             {
@@ -818,7 +818,7 @@ namespace AutoSalon
         }
         // Назва моделі: літери, цифри, пробіл, дефіс; хоча б 1 літера (X5, A6)
         // Готує значення для CSV: якщо в ньому є роздільник, лапки чи перенос — бере в лапки
-        static string Escape(string value)
+        static string Escape(string value)//Escape: підготувати значення для CSV
         {
             if (value == null) return "";
             bool needQuotes = value.Contains(Separator)
@@ -829,7 +829,7 @@ namespace AutoSalon
         }
 
         // Експорт усіх авто в cars.csv: заголовок + один рядок на авто
-        static void ExportCsv()
+        static void ExportCsv()//експорт усіх авто в cars.csv
         {
             string path = PathTo("cars.csv");
             string[] lines = new string[count + 1];               // +1 — рядок під заголовок
@@ -865,7 +865,7 @@ namespace AutoSalon
             }
         }
         // Ділить рядок CSV на поля з урахуванням лапок: кома всередині "..." — не роздільник
-        static string[] SplitCsvLine(string line)
+        static string[] SplitCsvLine(string line)//розділяє рядок CSV на поля
         {
             // перший прохід — рахуємо, скільки полів, щоб створити масив потрібного розміру
             int fields = 1;
@@ -906,7 +906,7 @@ namespace AutoSalon
         }
 
         // Читає файл. Кожен виняток — окремою гілкою зі своїм повідомленням. Повертає null, якщо не вдалося
-        static string[] ReadCsvLines(string path)
+        static string[] ReadCsvLines(string path)//читає файл CSV
         {
             try
             {
@@ -933,7 +933,7 @@ namespace AutoSalon
             return null;
         }
         // Імпорт із cars.csv: користувач обирає «додати» чи «замінити»; битий рядок пропускаємо і пояснюємо чому
-        static void ImportCsv()
+        static void ImportCsv()//імпорт із cars.csv
         {
             Console.WriteLine("1 — додати прочитане до наявних авто");
             Console.WriteLine("2 — замінити ним усе сховище");
@@ -1363,7 +1363,7 @@ namespace AutoSalon
         // Зміна текстового поля: порожній Enter лишає поточне значення
         static string EditText(string prompt, string current)//зміна текстового поля
         {
-            Console.Write($"{prompt} [{current}]: ");
+            Console.Write($"{prompt} [{current}]: ");//PROMPT НАЗВА ПОЛЯ(МАРКА) CURRENT ПОТОЧНЕ ЗНАЧЕННЯ(BMW, AUDI, TOYOTA)
             string input = Normalize(Console.ReadLine());
             if (input.Length == 0) return current;
             return input;
@@ -1586,7 +1586,7 @@ namespace AutoSalon
                 return;
             }
             string name = ReadText("Назва моделі: ");
-            if (!LooksLikeModel(name))
+            if (!LooksLikeModel(name))//! (не)
             {
                 Console.WriteLine("Помилка: назва моделі — літери, цифри, пробіл, дефіс; хоча б одна літера.");
                 return;
@@ -1687,6 +1687,7 @@ namespace AutoSalon
             if (i == -1)
             {
                 SaveModel(name);
+
                 i = modelCount - 1;
             }
             
@@ -1702,11 +1703,12 @@ namespace AutoSalon
             Console.WriteLine("1 — кількість авто");
             Console.WriteLine("2 — сума цін, грн");
             bool sumPrices = ReadInt("Режим таблиці: ", 1, 2) == 2;
+
             Console.WriteLine();
 
-            double[,] grid = BuildGrid(sumPrices);
-            int rows = grid.GetLength(0);
-            int cols = grid.GetLength(1);
+            double[,] grid = BuildGrid(sumPrices);//сітка
+            int rows = grid.GetLength(0);//рядки
+            int cols = grid.GetLength(1);//стовпці
             int w = sumPrices ? 13 : 9;                       // ширина стовпця: для сум потрібно більше
             string fmt = sumPrices ? "F2" : "F0";             // для кількості — без копійок
 
